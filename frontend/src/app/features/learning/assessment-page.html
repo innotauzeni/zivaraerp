@@ -1,0 +1,126 @@
+@if (info(); as a) {
+  <div class="page">
+    <a class="btn btn-ghost btn-sm" [routerLink]="['/learn', a.courseId]" style="align-self:flex-start"><app-icon name="arrow-left" [size]="16" /> {{ a.courseTitle }}</a>
+
+    @switch (stage()) {
+      @case ('intro') {
+        <section class="card intro">
+          <span class="type-badge" [class.exam]="a.type === 'EXAM'">
+            <app-icon [name]="a.type === 'EXAM' ? 'graduation-cap' : 'clipboard-check'" [size]="16" /> {{ a.type === 'EXAM' ? 'Final exam' : 'Quiz' }}</span>
+          <h1>{{ a.title }}</h1>
+          @if (a.description) { <p class="muted">{{ a.description }}</p> }
+          <div class="facts">
+            <div><app-icon name="list" /><strong>{{ a.questionCount }}</strong><span>questions</span></div>
+            <div><app-icon name="target" /><strong>{{ a.passMarkPercent }}%</strong><span>to pass</span></div>
+            <div><app-icon name="clock" /><strong>{{ a.timeLimitMinutes ? a.timeLimitMinutes + ' min' : 'No limit' }}</strong><span>time</span></div>
+            <div><app-icon name="rotate-ccw" /><strong>{{ a.maxAttempts ? (a.maxAttempts - a.attemptsUsed) + ' of ' + a.maxAttempts : '∞' }}</strong><span>attempts left</span></div>
+          </div>
+          @if (a.passed) { <div class="banner ok"><app-icon name="circle-check" /> You passed with {{ a.bestPercent }}%.</div> }
+          @else if (a.bestPercent !== null) { <div class="banner"><app-icon name="trending-up" /> Best so far: {{ a.bestPercent }}%.</div> }
+          @if (a.timeLimitMinutes) { <p class="hint">The timer starts when you begin and keeps running if you leave the page. Answers are handed in automatically when time runs out.</p> }
+          <button class="btn btn-primary btn-lg" (click)="start()" [disabled]="!a.canStart || busy()">
+            <app-icon name="play" /> {{ a.inProgressAttemptId ? 'Resume attempt' : a.attemptsUsed ? 'Try again' : 'Start' }}</button>
+          @if (!a.canStart) { <p class="hint">No attempts left.</p> }
+        </section>
+
+        @if (history().length) {
+          <section class="card pad-0">
+            <div class="card-head" style="padding:18px 20px 0"><h3>Your attempts</h3></div>
+            <table class="table">
+              <thead><tr><th>Submitted</th><th>Score</th><th>Result</th></tr></thead>
+              <tbody>
+                @for (h of history(); track h.attemptId) {
+                  <tr><td class="small">{{ h.submittedAt | date: 'medium' }}</td><td class="strong">{{ h.percent }}% <span class="faint small">({{ h.scorePoints }}/{{ h.maxPoints }})</span></td>
+                    <td><span class="badge" [class.success]="h.passed" [class.danger]="!h.passed">{{ h.status === 'EXPIRED' ? 'Time expired' : h.passed ? 'Passed' : 'Not passed' }}</span></td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+      }
+
+      @case ('taking') {
+        @if (attempt(); as at) {
+          <div class="taking">
+            <section class="card qcard">
+              <div class="qhead">
+                <span class="muted small">Question {{ current() + 1 }} of {{ total() }}</span>
+                <span class="spacer"></span>
+                @if (clock(); as c) { <span class="timer" [class.low]="(remaining() ?? 99) < 60"><app-icon name="clock" [size]="15" /> {{ c }}</span> }
+              </div>
+              <div class="progress"><span [style.width.%]="(answeredCount() / total()) * 100"></span></div>
+              @if (question(); as q) {
+                <h2 class="qtext">{{ q.text }}</h2>
+                <span class="faint small">{{ q.type === 'MULTIPLE' ? 'Select all that apply' : 'Select one answer' }} · {{ q.points }} point{{ q.points === 1 ? '' : 's' }}</span>
+                <div class="options">
+                  @for (o of q.options; track o.id; let i = $index) {
+                    <button type="button" class="option" [class.on]="isChosen(q, o.id)" (click)="choose(q, o.id)">
+                      <span class="key" [class.square]="q.type === 'MULTIPLE'">@if (isChosen(q, o.id)) { <app-icon name="check" [size]="14" /> } @else { {{ 'ABCDEFGH'[i] }} }</span>
+                      <span>{{ o.text }}</span>
+                    </button>
+                  }
+                </div>
+              }
+              <div class="row nav">
+                <button class="btn btn-outline" (click)="go(current() - 1)" [disabled]="current() === 0"><app-icon name="chevron-left" [size]="16" /> Previous</button>
+                <span class="spacer"></span>
+                @if (current() < total() - 1) { <button class="btn btn-primary" (click)="go(current() + 1)">Next <app-icon name="chevron-right" [size]="16" /></button> }
+                @else { <button class="btn btn-success" (click)="submit()" [disabled]="busy()"><app-icon name="send" [size]="16" /> Submit</button> }
+              </div>
+            </section>
+            <aside class="card grid-nav">
+              <strong class="small">{{ answeredCount() }} / {{ total() }} answered</strong>
+              <div class="dots">
+                @for (q of at.questions; track q.id; let i = $index) {
+                  <button class="dot" [class.done]="(answers()[q.id] ?? []).length" [class.here]="i === current()" (click)="go(i)">{{ i + 1 }}</button>
+                }
+              </div>
+              <button class="btn btn-success btn-block" (click)="submit()" [disabled]="busy()">Submit answers</button>
+            </aside>
+          </div>
+        }
+      }
+
+      @case ('result') {
+        @if (result(); as r) {
+          <section class="card result" [class.pass]="r.passed">
+            <div class="ring" [style.--p]="r.percent"><span>{{ r.percent }}%</span></div>
+            <div class="stack-sm" style="gap:6px;flex:1">
+              <h1>{{ r.status === 'EXPIRED' ? 'Time expired' : r.passed ? 'You passed! 🎉' : 'Not passed this time' }}</h1>
+              <p class="muted">{{ r.scorePoints }} of {{ r.maxPoints }} points · pass mark {{ r.passMarkPercent }}%</p>
+              <div class="row wrap">
+                @if (r.certificateCode; as code) {
+                  <a class="btn btn-primary" [href]="certificateUrl(code)" target="_blank" rel="noopener"><app-icon name="award" /> View your certificate</a>
+                }
+                <a class="btn btn-outline" [routerLink]="['/learn', a.courseId]">Back to course</a>
+                @if (!r.passed && a.canStart) { <button class="btn btn-ghost" (click)="retry()"><app-icon name="rotate-ccw" [size]="16" /> Try again</button> }
+              </div>
+            </div>
+          </section>
+
+          @if (r.review.length) {
+            <h2>Review your answers</h2>
+            @for (item of r.review; track item.questionId; let i = $index) {
+              <section class="card review" [class.ok]="item.correct">
+                <div class="row"><span class="badge" [class.success]="item.correct" [class.danger]="!item.correct">{{ item.correct ? 'Correct' : 'Incorrect' }}</span>
+                  <span class="faint small">Question {{ i + 1 }} · {{ item.pointsAwarded }}/{{ item.points }}</span></div>
+                <h3>{{ item.text }}</h3>
+                @for (o of item.options; track o.id) {
+                  <div [class]="optionClass(item, o.id)">
+                    <app-icon [name]="item.correctOptionIds.includes(o.id) ? 'circle-check' : item.selectedOptionIds.includes(o.id) ? 'circle-x' : 'circle'" [size]="16" />
+                    {{ o.text }} @if (item.selectedOptionIds.includes(o.id)) { <span class="faint small">· your answer</span> }
+                  </div>
+                }
+                @if (item.explanation) { <p class="explain"><app-icon name="lightbulb" [size]="15" /> {{ item.explanation }}</p> }
+              </section>
+            }
+          } @else {
+            <p class="muted">Answers are not shown for this {{ a.type === 'EXAM' ? 'exam' : 'quiz' }}.</p>
+          }
+        }
+      }
+    }
+  </div>
+} @else {
+  <div class="skeleton" style="height:300px"></div>
+}

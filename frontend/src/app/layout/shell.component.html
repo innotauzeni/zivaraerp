@@ -1,0 +1,113 @@
+<div class="shell" [class.sidebar-open]="sidebarOpen()">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/">
+      <app-logo [size]="34" />
+    </a>
+
+    <nav class="nav">
+      @if (auth.isLoggedIn()) {
+        @for (section of menu.sections(); track section.id) {
+          <div class="nav-section">
+            <span class="nav-heading"><i [style.background]="section.color"></i>{{ section.name }}</span>
+            @for (item of section.children; track item.id) {
+              @if (item.children.length) {
+                <button type="button" class="nav-link" [class.open]="expanded().has(item.id)" (click)="toggle(item.id)">
+                  <app-icon [name]="item.icon" /> <span>{{ item.name }}</span>
+                  <app-icon class="chev" name="chevron-down" [size]="16" />
+                </button>
+                @if (expanded().has(item.id)) {
+                  <div class="nav-sub">
+                    @for (sub of item.children; track sub.id) {
+                      <a class="nav-link sub" [routerLink]="sub.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                        <app-icon [name]="sub.icon" [size]="16" /> <span>{{ sub.name }}</span>
+                      </a>
+                    }
+                  </div>
+                }
+              } @else {
+                <a class="nav-link" [routerLink]="'/' + item.slugname" routerLinkActive="active" [title]="item.description ?? ''">
+                  <app-icon [name]="item.icon" /> <span>{{ item.name }}</span>
+                </a>
+              }
+            }
+          </div>
+        }
+      } @else {
+        <div class="nav-section">
+          <a class="nav-link" routerLink="/courses" routerLinkActive="active"><app-icon name="search" /> <span>Browse courses</span></a>
+        </div>
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      @if (auth.isLoggedIn()) {
+        <div class="promo">
+          <app-icon name="sparkles" [size]="18" />
+          <div><strong>Keep learning</strong><p class="small">Small steps every day add up.</p></div>
+        </div>
+      }
+    </div>
+  </aside>
+
+  <div class="backdrop" (click)="sidebarOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon menu-btn" type="button" (click)="sidebarOpen.set(!sidebarOpen())" aria-label="Menu">
+        <app-icon name="menu" />
+      </button>
+      <a class="btn btn-ghost" routerLink="/courses"><app-icon name="compass" /> <span class="hide-sm">Explore</span></a>
+      <span class="spacer"></span>
+
+      <button class="btn btn-ghost btn-icon" type="button" (click)="theme.cycle()" [title]="'Theme: ' + theme.mode()" aria-label="Toggle theme">
+        <app-icon [name]="themeIcon()" />
+      </button>
+
+      @if (auth.isLoggedIn()) {
+        <app-notification-bell />
+        @if (auth.can('learning.view')) {
+          <a class="btn btn-ghost btn-icon cart-btn" routerLink="/cart" aria-label="Cart">
+            <app-icon name="shopping-cart" />
+            @if (cart.count()) { <span class="cart-count">{{ cart.count() }}</span> }
+          </a>
+        }
+        <div class="user">
+          <button class="user-btn" type="button" (click)="userMenuOpen.set(!userMenuOpen())">
+            <app-avatar [name]="auth.user()?.fullName" [src]="auth.me()?.avatarUrl" />
+            <span class="user-meta hide-sm">
+              <strong class="truncate">{{ auth.user()?.fullName }}</strong>
+              <span class="faint small">{{ auth.user()?.roles?.join(' · ') }}</span>
+            </span>
+            <app-icon name="chevron-down" [size]="16" class="hide-sm" />
+          </button>
+          @if (userMenuOpen()) {
+            <div class="dropdown">
+              <div class="dd-head">
+                <strong>{{ auth.user()?.fullName }}</strong>
+                <span class="faint small truncate">{{ auth.user()?.email }}</span>
+              </div>
+              <a class="dd-item" routerLink="/dashboard"><app-icon name="layout-dashboard" [size]="16" /> Dashboard</a>
+              <a class="dd-item" routerLink="/profile"><app-icon name="user-round" [size]="16" /> My profile</a>
+              <a class="dd-item" routerLink="/"><app-icon name="house" [size]="16" /> Home page</a>
+              @if (auth.can('learning.view')) {
+                <a class="dd-item" routerLink="/my-learning"><app-icon name="book-open" [size]="16" /> My learning</a>
+                <a class="dd-item" routerLink="/wishlist"><app-icon name="heart" [size]="16" /> Wishlist</a>
+                <a class="dd-item" routerLink="/purchases"><app-icon name="receipt" [size]="16" /> Purchases</a>
+              }
+              <button class="dd-item" type="button" (click)="theme.cycle()"><app-icon [name]="themeIcon()" [size]="16" /> Theme: {{ theme.mode() }}</button>
+              <div class="divider"></div>
+              <button class="dd-item danger" type="button" (click)="auth.logout()"><app-icon name="log-out" [size]="16" /> Sign out</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <a class="btn btn-ghost" routerLink="/login">Sign in</a>
+        <a class="btn btn-primary" routerLink="/register">Get started</a>
+      }
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

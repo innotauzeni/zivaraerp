@@ -1,0 +1,77 @@
+import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/guards';
+import { ShellComponent } from './layout/shell.component';
+
+/** `data.permissions` = any-of; the paths match the menu slugnames served by /menus/me. */
+const p = (...permissions: string[]) => ({ canActivate: [authGuard], data: { permissions } });
+
+export const routes: Routes = [
+  { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'login' } },
+  { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'register' } },
+  { path: 'verify/:code', loadComponent: () => import('./features/learning/certificates-page').then(m => m.VerifyPage) },
+  // public landing page (own header/footer, outside the app shell)
+  { path: '', pathMatch: 'full', loadComponent: () => import('./features/landing/landing-page').then(m => m.LandingPage) },
+  {
+    path: '',
+    component: ShellComponent,
+    children: [
+      { path: 'instructors/:id', loadComponent: () => import('./features/catalog/instructor-page').then(m => m.InstructorPage) },
+      { path: 'reels', loadComponent: () => import('./features/reels/reels-page').then(m => m.ReelsPage) },
+      { path: 'assess/:id', canActivate: [authGuard], loadComponent: () => import('./features/learning/assessment-page').then(m => m.AssessmentPage) },
+      { path: 'certificates', ...p('learning.view'), loadComponent: () => import('./features/learning/certificates-page').then(m => m.CertificatesPage) },
+      { path: 'instructor/assessments', ...p('courses.view_own'), loadComponent: () => import('./features/instructor/assessment-list.component').then(m => m.AssessmentsPage) },
+      { path: 'instructor/assessments/:id', ...p('courses.edit', 'courses.manage_all'), loadComponent: () => import('./features/instructor/assessment-editor-page').then(m => m.AssessmentEditorPage) },
+      { path: 'instructor/reels', ...p('reels.create'), loadComponent: () => import('./features/reels/my-reels-page').then(m => m.MyReelsPage) },
+      { path: 'integrations/webhooks', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/webhooks-page').then(m => m.WebhooksPage) },
+      { path: 'integrations/deliveries', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/deliveries-page').then(m => m.DeliveriesPage) },
+      { path: 'integrations/connectors', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/connectors-page').then(m => m.ConnectorsPage) },
+      { path: 'integrations/connectors/flows/new', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/flow-editor-page').then(m => m.FlowEditorPage) },
+      { path: 'integrations/connectors/flows/:id', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/flow-editor-page').then(m => m.FlowEditorPage) },
+      { path: 'integrations/runs', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/runs-page').then(m => m.RunsPage) },
+      { path: 'notifications', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications-page').then(m => m.NotificationsPage) },
+      { path: 'wishlist', ...p('learning.view'), loadComponent: () => import('./features/catalog/wishlist-page').then(m => m.WishlistPage) },
+      { path: 'instructor/questions', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/instructor/questions-page').then(m => m.QuestionsPage) },
+      { path: 'profile', canActivate: [authGuard], loadComponent: () => import('./features/account/profile-page').then(m => m.ProfilePage) },
+
+      // public catalog
+      { path: 'courses', loadComponent: () => import('./features/catalog/catalog-page').then(m => m.CatalogPage) },
+      { path: 'courses/:id', loadComponent: () => import('./features/catalog/course-detail-page').then(m => m.CourseDetailPage) },
+
+      // everyone signed in
+      { path: 'dashboard', canActivate: [authGuard], loadComponent: () => import('./features/dashboard/dashboard-page').then(m => m.DashboardPage) },
+
+      // learner
+      { path: 'my-learning', ...p('learning.view'), loadComponent: () => import('./features/learning/my-learning-page').then(m => m.MyLearningPage) },
+      { path: 'learn/:id', canActivate: [authGuard], loadComponent: () => import('./features/learning/player-page').then(m => m.PlayerPage) },
+      { path: 'cart', ...p('learning.view'), loadComponent: () => import('./features/checkout/cart-page').then(m => m.CartPage) },
+      { path: 'checkout/return', canActivate: [authGuard], loadComponent: () => import('./features/checkout/order-status-page').then(m => m.OrderStatusPage) },
+      { path: 'purchases', ...p('learning.view'), loadComponent: () => import('./features/checkout/orders-page').then(m => m.OrdersPage), data: { permissions: ['learning.view'], scope: 'mine' } },
+
+      // organisations (any signed-in user; organisation roles are checked by the API)
+      { path: 'organizations', canActivate: [authGuard], loadComponent: () => import('./features/organizations/organizations-page').then(m => m.OrganizationsPage) },
+      { path: 'organizations/:id', canActivate: [authGuard], loadComponent: () => import('./features/organizations/organization-page').then(m => m.OrganizationPage) },
+
+      // instructor
+      { path: 'instructor/courses', ...p('courses.view_own'), loadComponent: () => import('./features/instructor/my-courses-page').then(m => m.MyCoursesPage) },
+      { path: 'instructor/courses/new', ...p('courses.create'), loadComponent: () => import('./features/instructor/course-editor-page').then(m => m.CourseEditorPage) },
+      { path: 'instructor/courses/:id', ...p('courses.edit', 'courses.manage_all'), loadComponent: () => import('./features/instructor/course-editor-page').then(m => m.CourseEditorPage) },
+      { path: 'instructor/coupons', ...p('coupons.manage_own'), loadComponent: () => import('./features/commerce/coupons-page').then(m => m.CouponsPage) },
+      { path: 'instructor/earnings', ...p('earnings.view_own'), loadComponent: () => import('./features/instructor/earnings-page').then(m => m.EarningsPage) },
+
+      // admin
+      { path: 'admin/users', ...p('users.view'), loadComponent: () => import('./features/admin/users-page').then(m => m.UsersPage) },
+      { path: 'admin/users/:id', ...p('users.view'), loadComponent: () => import('./features/admin/user-detail-page').then(m => m.UserDetailPage) },
+      { path: 'admin/roles', ...p('roles.manage'), loadComponent: () => import('./features/admin/roles-page').then(m => m.RolesPage) },
+      { path: 'admin/categories', ...p('categories.manage'), loadComponent: () => import('./features/admin/categories-page').then(m => m.CategoriesPage) },
+      { path: 'admin/courses', ...p('courses.manage_all'), loadComponent: () => import('./features/admin/admin-courses-page').then(m => m.AdminCoursesPage) },
+      { path: 'admin/menus', ...p('menus.manage'), loadComponent: () => import('./features/admin/menus-page').then(m => m.MenusPage) },
+      { path: 'admin/orders', ...p('orders.view'), loadComponent: () => import('./features/checkout/orders-page').then(m => m.OrdersPage), data: { permissions: ['orders.view'], scope: 'all' } },
+      { path: 'admin/coupons', ...p('coupons.manage_all'), loadComponent: () => import('./features/commerce/coupons-page').then(m => m.CouponsPage) },
+      { path: 'admin/organizations', ...p('organizations.manage'), loadComponent: () => import('./features/admin/admin-organizations-page').then(m => m.AdminOrganizationsPage) },
+      { path: 'admin/payment-gateways', ...p('payments.manage'), loadComponent: () => import('./features/admin/payment-gateways-page').then(m => m.PaymentGatewaysPage) },
+      { path: 'admin/payouts', ...p('payouts.manage'), loadComponent: () => import('./features/admin/payouts-page').then(m => m.PayoutsPage) },
+
+      { path: '**', loadComponent: () => import('./features/not-found-page').then(m => m.NotFoundPage) },
+    ],
+  },
+];

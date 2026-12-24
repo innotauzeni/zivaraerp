@@ -1,0 +1,223 @@
+@if (detail(); as d) {
+  <div class="page">
+    <app-page-header [eyebrow]="d.organization.type === 'COMPANY' ? 'Company' : 'Institution'" [title]="d.organization.name"
+                     [subtitle]="d.organization.members + ' members · billing ' + d.organization.contactEmail">
+      <a class="btn btn-ghost" routerLink="/organizations"><app-icon name="arrow-left" [size]="16" /> All</a>
+      @if (isAdmin()) {
+        <button class="btn btn-outline" (click)="buyOpen.set('SEATS')"><app-icon name="armchair" /> Buy seats</button>
+        <button class="btn btn-primary" (click)="buyOpen.set('SUBSCRIPTION')"><app-icon name="infinity" /> Subscription</button>
+      }
+    </app-page-header>
+
+    <div class="tabs">
+      @for (t of tabs(); track t.id) {
+        <button class="tab" [class.active]="tab() === t.id" (click)="setTab(t.id)"><app-icon [name]="t.icon" [size]="16" /> {{ t.label }}</button>
+      }
+    </div>
+
+    @switch (tab()) {
+      @case ('overview') {
+        <div class="grid grid-4">
+          <app-stat-card label="Members" [value]="d.organization.members" icon="users" [hint]="d.invited + ' invitation(s) pending'" />
+          <app-stat-card label="Seats in use" [value]="d.seatsUsed + ' / ' + d.seatsTotal" icon="armchair" tone="var(--accent)" />
+          <app-stat-card label="Subscription" [value]="d.activeSubscription ? 'Active' : 'None'" icon="infinity"
+                         [tone]="d.activeSubscription ? 'var(--success)' : 'var(--text-faint)'"
+                         [hint]="d.activeSubscription ? (d.activeSubscription.seatsUsed + ' / ' + d.activeSubscription.seats + ' seats used') : 'Catalog access for your people'" />
+          <app-stat-card label="Your role" [value]="isAdmin() ? 'Admin' : 'Member'" icon="shield" tone="var(--warning)" />
+        </div>
+
+        @if (d.activeSubscription; as s) {
+          <section class="card plan">
+            <div class="row wrap">
+              <div class="stack-sm" style="gap:4px;flex:1">
+                <h2>{{ s.categoryName ? s.categoryName + ' plan' : 'Whole catalog plan' }}</h2>
+                <span class="muted">Active until {{ s.endsAt | date: 'mediumDate' }} · {{ s.seatsUsed }} of {{ s.seats }} seats used</span>
+              </div>
+              <a class="btn" routerLink="/courses"><app-icon name="compass" /> Browse included courses</a>
+            </div>
+          </section>
+        }
+
+        <section class="card">
+          <h2 style="margin-bottom:10px">How it works</h2>
+          <ol class="muted steps">
+            <li><strong>Invite</strong> your people by email — they accept from their account (Organisations page).</li>
+            <li><strong>Seats:</strong> buy seats of specific courses, then assign them to members. Freed seats can be reassigned.</li>
+            <li><strong>Subscription:</strong> members open any included course while the plan is active, up to the number of seats.</li>
+            <li>Pay with Paynow (card, EcoCash, OneMoney) or request an <strong>invoice</strong> and pay by bank transfer.</li>
+          </ol>
+        </section>
+      }
+
+      @case ('members') {
+        <div class="split">
+          <section class="card pad-0">
+            <div class="row list-head">
+              <div class="input-group grow"><app-icon class="icon-left" name="search" [size]="16" />
+                <input class="input" placeholder="Search members" [ngModel]="memberQ()" (ngModelChange)="memberQ.set($event); memberPage.set(0)" name="mq" /></div>
+              <select class="select" style="width:140px" [ngModel]="memberStatus()" (ngModelChange)="memberStatus.set($event); memberPage.set(0)" name="ms" aria-label="Status">
+                <option value="">Everyone</option><option value="ACTIVE">Active</option><option value="INVITED">Invited</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Person</th><th>Role</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                  @for (m of memberView().content; track m.id) {
+                    <tr>
+                      <td><div class="row"><span class="avatar">{{ (m.fullName ?? m.email) | initials }}</span>
+                        <div class="stack-sm" style="gap:0"><strong>{{ m.fullName ?? '—' }}</strong><span class="faint small">{{ m.email }}</span></div></div></td>
+                      <td>
+                        <select class="select" style="height:34px;width:120px" [ngModel]="m.role" (ngModelChange)="setRole(m, $event)" [name]="'r' + m.id">
+                          <option value="MEMBER">Member</option><option value="ADMIN">Admin</option>
+                        </select>
+                      </td>
+                      <td><span class="badge" [class.success]="m.status === 'ACTIVE'" [class.warning]="m.status === 'INVITED'">{{ m.status === 'ACTIVE' ? 'Active' : 'Invited' }}</span></td>
+                      <td class="right"><button class="btn btn-ghost btn-icon btn-sm" (click)="remove(m)" aria-label="Remove"><app-icon name="trash-2" [size]="16" /></button></td>
+                    </tr>
+                  } @empty { <tr><td colspan="4"><app-empty icon="users" title="No members match" /></td></tr> }
+                </tbody>
+              </table>
+            </div>
+            <app-paginator [page]="memberView().number" [size]="memberSize()" [total]="memberView().totalElements" [sizes]="[10, 20, 50, 100]"
+                           (pageChange)="memberPage.set($event)" (sizeChange)="memberSize.set($event); memberPage.set(0)" />
+          </section>
+          <aside class="card stack">
+            <h3>Invite people</h3>
+            <textarea class="textarea invite-box" placeholder="one@company.com, two@company.com" [(ngModel)]="inviteText" name="invite"></textarea>
+            <select class="select" [(ngModel)]="inviteRole" name="inviteRole">
+              <option value="MEMBER">As members</option><option value="ADMIN">As admins</option>
+            </select>
+            <button class="btn btn-primary" (click)="invite()" [disabled]="!inviteText.trim()"><app-icon name="send" [size]="16" /> Send invitations</button>
+            <p class="hint">People without an account can register with the invited email, then accept on the Organisations page.</p>
+          </aside>
+        </div>
+      }
+
+      @case ('seats') {
+        <div class="stack">
+          @for (l of licenses(); track l.id) {
+            <section class="card">
+              <div class="card-head">
+                <h3><a [routerLink]="['/courses', l.courseId]">{{ l.courseTitle }}</a></h3>
+                <span class="badge" [class.warning]="l.seatsUsed >= l.seatsTotal">{{ l.seatsUsed }} / {{ l.seatsTotal }} seats used</span>
+              </div>
+              <app-progress [value]="l.seatsTotal ? Math.round(l.seatsUsed * 100 / l.seatsTotal) : 0" [showLabel]="false" />
+              <div class="row wrap" style="margin:14px 0;gap:8px">
+                @for (a of l.assignees; track a.userId) {
+                  <span class="chip-user"><span class="avatar">{{ a.fullName | initials }}</span>{{ a.fullName }}
+                    @if (isAdmin()) { <button (click)="unassign(l, a.userId)" aria-label="Free seat">×</button> }</span>
+                } @empty { <span class="faint small">No seats assigned yet.</span> }
+              </div>
+              @if (isAdmin() && l.seatsUsed < l.seatsTotal) {
+                <div class="assign">
+                  <select class="select" [(ngModel)]="assignTo[l.id]" [name]="'a' + l.id">
+                    <option [ngValue]="null">Assign a seat to…</option>
+                    @for (m of unassignedMembers(l); track m.id) { <option [ngValue]="m.id">{{ m.fullName }} ({{ m.email }})</option> }
+                  </select>
+                  <button class="btn btn-primary" (click)="assign(l)" [disabled]="!assignTo[l.id]">Assign</button>
+                </div>
+              }
+            </section>
+          } @empty {
+            <div class="card"><app-empty icon="armchair" title="No seats yet" text="Buy seats for the courses your people need.">
+              @if (isAdmin()) { <button class="btn btn-primary" (click)="buyOpen.set('SEATS')">Buy seats</button> }</app-empty></div>
+          }
+        </div>
+      }
+
+      @case ('plan') {
+        <div class="card pad-0">
+          @if (!subscriptions().length) {
+            <app-empty icon="infinity" title="No subscription" text="Give your people access to the whole catalog, or one category.">
+              @if (isAdmin()) { <button class="btn btn-primary" (click)="buyOpen.set('SUBSCRIPTION')">Choose a plan</button> }
+            </app-empty>
+          } @else {
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Plan</th><th>Seats</th><th>Period</th><th>Status</th><th class="right">Amount</th></tr></thead>
+                <tbody>
+                  @for (s of subscriptions(); track s.id) {
+                    <tr>
+                      <td class="strong">{{ s.categoryName ?? 'Whole catalog' }}</td>
+                      <td>{{ s.seatsUsed }} / {{ s.seats }}</td>
+                      <td class="small">{{ s.startsAt ? ((s.startsAt | date: 'mediumDate') + ' → ' + (s.endsAt | date: 'mediumDate')) : s.period.toLowerCase() }}</td>
+                      <td><span class="badge" [class.success]="s.active" [class.warning]="s.status === 'PENDING'" [class.danger]="s.status === 'CANCELLED'">
+                        {{ s.active ? 'Active' : s.status === 'ACTIVE' ? 'Ended / upcoming' : s.status }}</span></td>
+                      <td class="right strong">{{ s.amount | money }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+
+      @case ('billing') {
+        <div class="card pad-0">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Order</th><th>What</th><th>Method</th><th>Status</th><th class="right">Total</th></tr></thead>
+              <tbody>
+                @for (o of orders(); track o.reference) {
+                  <tr>
+                    <td><a class="mono small" routerLink="/checkout/return" [queryParams]="{ reference: o.reference }">{{ o.reference }}</a>
+                      <br /><span class="faint small">{{ o.createdAt | ago }}</span></td>
+                    <td class="small">@for (i of o.items; track $index) { {{ i.title }}{{ o.kind === 'SEATS' ? ' × ' + i.quantity : '' }}<br /> }</td>
+                    <td><span class="badge">{{ o.method }}</span></td>
+                    <td><span class="badge" [class]="'badge ' + (o.status | tone)">{{ o.status }}</span>
+                      @if (o.status === 'PENDING' && o.method === 'INVOICE') { <br /><span class="faint small">awaiting bank transfer</span> }</td>
+                    <td class="right strong">{{ o.total | money: o.currency }}</td>
+                  </tr>
+                } @empty { <tr><td colspan="5"><app-empty icon="receipt" title="No purchases yet" /></td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @case ('progress') {
+        <div class="stats-row">
+          <app-stat-card icon="book-open" label="Enrollments" [value]="progressTotals().enrollments" />
+          <app-stat-card icon="circle-check" label="Completed" [value]="progressTotals().completed" />
+          <app-stat-card icon="trending-up" label="Completion rate"
+            [value]="(progressTotals().enrollments ? Math.round(progressTotals().completed * 100 / progressTotals().enrollments) : 0) + '%'" />
+        </div>
+        <div class="card pad-0">
+          <div class="row list-head">
+            <div class="input-group grow"><app-icon class="icon-left" name="search" [size]="16" />
+              <input class="input" placeholder="Search person or course" (input)="searchProgress($any($event.target).value)" /></div>
+            <select class="select" style="width:160px" [ngModel]="progressFilter()" (ngModelChange)="progressFilter.set($event); loadProgress(0)" name="pf" aria-label="Status">
+              <option value="all">All enrollments</option><option value="active">In progress</option><option value="done">Completed</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Person</th><th>Course</th><th>Access</th><th>Last active</th><th style="width:200px">Progress</th></tr></thead>
+              <tbody>
+                @for (r of progress(); track $index) {
+                  <tr>
+                    <td><strong>{{ r.fullName }}</strong><br /><span class="faint small">{{ r.email }}</span></td>
+                    <td class="small">{{ r.courseTitle }}</td>
+                    <td><span class="badge">{{ r.source === 'ORGANIZATION' ? 'Seat' : 'Subscription' }}</span></td>
+                    <td class="small">{{ r.lastAccessedAt ? (r.lastAccessedAt | ago) : 'not started' }}</td>
+                    <td><app-progress [value]="r.progress.percent" /></td>
+                  </tr>
+                } @empty { <tr><td colspan="5"><app-empty icon="trending-up" title="No learning yet" text="Progress shows here once members start courses." /></td></tr> }
+              </tbody>
+            </table>
+          </div>
+          <app-paginator [page]="progressPage()" [size]="progressSize()" [total]="progressTotal()" [sizes]="[10, 20, 50, 100]"
+                         (pageChange)="loadProgress($event)" (sizeChange)="progressSize.set($event); loadProgress(0)" />
+        </div>
+      }
+    }
+  </div>
+
+  <app-modal [title]="buyOpen() === 'SUBSCRIPTION' ? 'Buy a subscription' : 'Buy course seats'" [open]="!!buyOpen()" (closed)="buyOpen.set(null)" [width]="600">
+    @if (buyOpen(); as kind) { <app-org-purchase [orgId]="orgId()" [initialKind]="kind" (placed)="placed($event)" /> }
+  </app-modal>
+} @else {
+  <div class="skeleton" style="height:240px"></div>
+}

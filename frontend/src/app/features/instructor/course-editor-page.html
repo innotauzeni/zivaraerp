@@ -1,0 +1,223 @@
+<div class="page">
+  <app-page-header [eyebrow]="isNew() ? 'New course' : 'Edit course'" [title]="course()?.title || (isNew() ? 'Create a course' : '…')">
+    @if (course(); as c) {
+      <span class="badge" [class]="'badge ' + (c.status | tone)">{{ c.status }}</span>
+      <a class="btn btn-outline" [routerLink]="['/courses', c.id]"><app-icon name="eye" /> View</a>
+      <button class="btn" [class.btn-primary]="c.status !== 'PUBLISHED'" [class.btn-outline]="c.status === 'PUBLISHED'" (click)="togglePublish()">
+        <app-icon [name]="c.status === 'PUBLISHED' ? 'eye-off' : 'rocket'" /> {{ c.status === 'PUBLISHED' ? 'Unpublish' : 'Publish' }}
+      </button>
+    }
+  </app-page-header>
+
+  @if (!isNew()) {
+    <div class="tabs">
+      <button class="tab" [class.active]="tab() === 'details'" (click)="setTab('details')"><app-icon name="file-text" [size]="16" /> Details</button>
+      <button class="tab" [class.active]="tab() === 'curriculum'" (click)="setTab('curriculum')"><app-icon name="list" [size]="16" /> Curriculum
+        @if (curriculum(); as cur) { <span class="badge">{{ cur.lessonCount }}</span> }</button>
+      <button class="tab" [class.active]="tab() === 'assessments'" (click)="setTab('assessments')"><app-icon name="clipboard-check" [size]="16" /> Quizzes & exam</button>
+      <button class="tab" [class.active]="tab() === 'students'" (click)="setTab('students')"><app-icon name="users" [size]="16" /> Students</button>
+      <button class="tab" [class.active]="tab() === 'announcements'" (click)="setTab('announcements')"><app-icon name="megaphone" [size]="16" /> Announcements</button>
+    </div>
+  }
+
+  @switch (tab()) {
+    @case ('details') {
+      <div class="split">
+        <form class="card form-grid" (ngSubmit)="save()" #f="ngForm">
+          <div class="field full">
+            <label for="t">Title</label>
+            <input id="t" class="input" name="title" [(ngModel)]="form.title" required maxlength="150" placeholder="e.g. Spring Boot for beginners" />
+          </div>
+          <div class="field full">
+            <label for="d">Description</label>
+            <textarea id="d" class="textarea" name="description" [(ngModel)]="form.description" required maxlength="5000" rows="6"
+                      placeholder="What will students learn?"></textarea>
+          </div>
+          <div class="field">
+            <label for="c">Category</label>
+            <select id="c" class="select" name="categoryId" [(ngModel)]="form.categoryId" required>
+              <option [ngValue]="null" disabled>Choose…</option>
+              @for (cat of categories(); track cat.id) { <option [ngValue]="cat.id">{{ cat.name }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="l">Level</label>
+            <select id="l" class="select" name="level" [(ngModel)]="form.level">
+              @for (lv of levels; track lv) { <option [value]="lv">{{ lv | level }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label for="p">Price (USD)</label>
+            <input id="p" class="input" type="number" min="0" step="0.01" name="price" [(ngModel)]="form.price" required />
+            <span class="hint">Set 0 for a free course.</span>
+          </div>
+          <div class="full row">
+            <span class="spacer"></span>
+            <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid">
+              <app-icon name="save" [size]="16" /> {{ isNew() ? 'Create course' : 'Save changes' }}
+            </button>
+          </div>
+        </form>
+
+        @if (course(); as c) {
+          <aside class="stack">
+            <div class="card stack-sm">
+              <h3>Thumbnail</h3>
+              <label class="thumb-drop">
+                @if (c.thumbnailUrl) { <img [src]="c.thumbnailUrl" alt="" /> }
+                @else { <span class="muted"><app-icon name="image-plus" [size]="28" /><br />Upload an image (JPG, PNG, WebP · 5MB)</span> }
+                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadThumb($event)" hidden />
+              </label>
+              <span class="hint">A thumbnail and at least one lesson are needed to publish.</span>
+            </div>
+            <div class="card stack-sm danger-zone">
+              <h3>Danger zone</h3>
+              <p class="muted small">Courses with enrolled students can't be deleted — unpublish them instead.</p>
+              <button class="btn btn-danger" type="button" (click)="remove()"><app-icon name="trash-2" [size]="16" /> Delete course</button>
+            </div>
+          </aside>
+        }
+      </div>
+    }
+
+    @case ('curriculum') {
+      <div class="stack">
+        @if (curriculum(); as cur) {
+          @for (s of cur.sections; track s.id; let si = $index; let firstS = $first; let lastS = $last) {
+            <section class="card pad-0 section">
+              <header class="sec-head">
+                <span class="sec-num">{{ si + 1 }}</span>
+                <h3>{{ s.title }}</h3>
+                <span class="faint small">{{ s.lessonCount }} lessons · {{ s.durationSeconds | duration }}</span>
+                <span class="spacer"></span>
+                <button class="btn btn-ghost btn-icon btn-sm" (click)="moveSection(si, -1)" [disabled]="firstS" aria-label="Move up"><app-icon name="arrow-up" [size]="16" /></button>
+                <button class="btn btn-ghost btn-icon btn-sm" (click)="moveSection(si, 1)" [disabled]="lastS" aria-label="Move down"><app-icon name="arrow-down" [size]="16" /></button>
+                <button class="btn btn-ghost btn-icon btn-sm" (click)="renameSection(s)" aria-label="Rename"><app-icon name="pencil" [size]="16" /></button>
+                <button class="btn btn-ghost btn-icon btn-sm" (click)="deleteSection(s)" aria-label="Delete"><app-icon name="trash-2" [size]="16" /></button>
+              </header>
+              @for (l of s.lessons; track l.id; let li = $index; let firstL = $first; let lastL = $last) {
+                <div class="lesson">
+                  <app-icon [name]="l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : 'file-text'" [size]="18" class="muted" />
+                  <div class="stack-sm" style="gap:0;flex:1;min-width:0">
+                    <span class="strong truncate">{{ l.title }}</span>
+                    <span class="faint small">
+                      {{ l.type === 'VIDEO' ? (l.hasVideo ? 'Video uploaded' : 'No video yet') : l.type === 'QUIZ' ? 'Quiz' : 'Article' }} · {{ l.durationSeconds | duration }}
+                      @if (l.preview) { · <span class="badge info">Free preview</span> }
+                    </span>
+                  </div>
+                  @if (l.type === 'QUIZ' && l.assessmentId) {
+                    <a class="btn btn-outline btn-sm" [routerLink]="['/instructor/assessments', l.assessmentId]"><app-icon name="clipboard-check" [size]="14" /> Edit quiz</a>
+                  }
+                  <label class="btn btn-ghost btn-sm" title="Attach a downloadable file">
+                    <app-icon name="paperclip" [size]="14" /> File
+                    <input type="file" hidden (change)="uploadFile(l, $event)" />
+                  </label>
+                  @if (l.type === 'VIDEO') {
+                    <label class="btn btn-outline btn-sm" [class.disabled]="uploading() === l.id">
+                      @if (uploading() === l.id) { <app-spinner [size]="14" /> Uploading… }
+                      @else { <app-icon name="upload" [size]="14" /> {{ l.hasVideo ? 'Replace' : 'Upload' }} video }
+                      <input type="file" accept="video/mp4,video/webm,video/quicktime" (change)="uploadVideo(l, $event)" hidden [disabled]="uploading() !== null" />
+                    </label>
+                  }
+                  <button class="btn btn-ghost btn-icon btn-sm" (click)="moveLesson(s, li, -1)" [disabled]="firstL" aria-label="Move up"><app-icon name="arrow-up" [size]="16" /></button>
+                  <button class="btn btn-ghost btn-icon btn-sm" (click)="moveLesson(s, li, 1)" [disabled]="lastL" aria-label="Move down"><app-icon name="arrow-down" [size]="16" /></button>
+                  <button class="btn btn-ghost btn-icon btn-sm" (click)="openLesson(s.id, l)" aria-label="Edit"><app-icon name="pencil" [size]="16" /></button>
+                  <button class="btn btn-ghost btn-icon btn-sm" (click)="deleteLesson(l)" aria-label="Delete"><app-icon name="trash-2" [size]="16" /></button>
+                </div>
+                @if (l.resources.length) {
+                  <div class="row wrap files">
+                    @for (f of l.resources; track f.id) {
+                      <span class="chip-file"><app-icon name="file-down" [size]="13" /> {{ f.title }}
+                        <button type="button" (click)="deleteFile(f.id)" aria-label="Remove file">×</button></span>
+                    }
+                  </div>
+                }
+              }
+              <div class="add-lesson">
+                <button class="btn btn-ghost btn-sm" (click)="openLesson(s.id, null)"><app-icon name="plus" [size]="16" /> Add lesson</button>
+              </div>
+            </section>
+          } @empty {
+            <div class="card"><app-empty icon="list" title="No sections yet" text="Group your lessons into sections, e.g. “Getting started”." /></div>
+          }
+          <button class="btn btn-outline add-section" (click)="addSection()"><app-icon name="plus" /> Add section</button>
+        }
+      </div>
+    }
+
+    @case ('assessments') {
+      @if (course(); as c) { <app-assessment-list [courseId]="c.id" /> }
+    }
+
+    @case ('announcements') {
+      @if (course(); as c) { <app-announcements-panel [courseId]="c.id" [canPost]="true" /> }
+    }
+
+    @case ('students') {
+      <div class="card pad-0">
+        <div class="row students-head">
+          <strong>{{ studentTotal() }} student{{ studentTotal() === 1 ? '' : 's' }}</strong><span class="spacer"></span>
+          <div class="input-group" style="width:240px"><app-icon class="icon-left" name="search" [size]="16" />
+            <input class="input" placeholder="Search name or email" (input)="studentSearch$.next($any($event.target).value)" /></div>
+        </div>
+        @if (students(); as list) {
+          @if (!list.length) {
+            <app-empty icon="users" title="No students yet" text="Publish your course and share it to get your first students." />
+          } @else {
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Student</th><th>Joined</th><th>Source</th><th style="width:220px">Progress</th></tr></thead>
+                <tbody>
+                  @for (s of list; track s.userId) {
+                    <tr>
+                      <td><div class="row"><span class="avatar">{{ s.fullName | initials }}</span>
+                        <div class="stack-sm" style="gap:0"><strong>{{ s.fullName }}</strong><span class="faint small">{{ s.email }}</span></div></div></td>
+                      <td class="small">{{ s.enrolledAt | ago }}</td>
+                      <td><span class="badge" [class]="'badge ' + (s.source | tone)">{{ s.source }}</span></td>
+                      <td><app-progress [value]="s.progress.percent" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <app-paginator [page]="studentPage()" [size]="studentSize()" [total]="studentTotal()" [sizes]="[10, 20, 50, 100]"
+                         (pageChange)="loadStudents($event)" (sizeChange)="studentSize.set($event); loadStudents(0)" />
+        } @else { <div style="padding:24px"><app-spinner /></div> }
+      </div>
+    }
+  }
+</div>
+
+<app-modal [title]="lessonModal()?.lesson ? 'Edit lesson' : 'New lesson'" [open]="!!lessonModal()" (closed)="lessonModal.set(null)">
+  @if (lessonModal()) {
+    <form class="stack" (ngSubmit)="saveLesson()" #lf="ngForm">
+      <div class="field">
+        <label for="lt">Title</label>
+        <input id="lt" class="input" name="title" [(ngModel)]="lessonForm.title" required maxlength="150" />
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab" [class.active]="lessonForm.type === 'VIDEO'" (click)="lessonForm.type = 'VIDEO'"><app-icon name="video" [size]="16" /> Video</button>
+        <button type="button" class="tab" [class.active]="lessonForm.type === 'ARTICLE'" (click)="lessonForm.type = 'ARTICLE'"><app-icon name="file-text" [size]="16" /> Article</button>
+        <button type="button" class="tab" [class.active]="lessonForm.type === 'QUIZ'" (click)="lessonForm.type = 'QUIZ'"><app-icon name="clipboard-check" [size]="16" /> Quiz</button>
+      </div>
+      <div class="field">
+        <label for="lc">{{ lessonForm.type === 'VIDEO' ? 'Notes (optional)' : lessonForm.type === 'QUIZ' ? 'Intro shown before the quiz (optional)' : 'Article text' }}</label>
+        <textarea id="lc" class="textarea" name="content" [(ngModel)]="lessonForm.content" rows="7"></textarea>
+        @if (lessonForm.type === 'VIDEO') { <span class="hint">Upload the video from the curriculum list after saving.</span> }
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="ld">Duration (seconds)</label>
+          <input id="ld" class="input" type="number" min="0" name="duration" [(ngModel)]="lessonForm.durationSeconds" />
+          <span class="hint">Filled in automatically when you upload a video.</span>
+        </div>
+        <label class="check" style="align-self:center"><input type="checkbox" name="preview" [(ngModel)]="lessonForm.preview" /> Free preview</label>
+      </div>
+      <div class="row"><span class="spacer"></span>
+        <button class="btn btn-ghost" type="button" (click)="lessonModal.set(null)">Cancel</button>
+        <button class="btn btn-primary" type="submit" [disabled]="lf.invalid">Save lesson</button>
+      </div>
+    </form>
+  }
+</app-modal>

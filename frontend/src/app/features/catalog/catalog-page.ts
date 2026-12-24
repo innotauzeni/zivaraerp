@@ -1,0 +1,117 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CatalogApi } from '../../data/catalog.api';
+import { Category, Course } from '../../core/models';
+import { UI } from '../../shared/ui';
+
+@Component({
+  selector: 'app-catalog-page',
+  imports: [FormsModule, ...UI],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="page">
+      <section class="hero">
+        <div class="hero-text">
+          <span class="eyebrow">Explore</span>
+          <h1>Find your next skill</h1>
+          <p>Hand-picked courses taught by practitioners. Start free or unlock everything with one payment.</p>
+          <div class="search input-group">
+            <app-icon class="icon-left" name="search" />
+            <input class="input" placeholder="Search courses…" [ngModel]="q()" (ngModelChange)="search$.next($event)" />
+          </div>
+        </div>
+        <div class="hero-art"><app-icon name="graduation-cap" [size]="120" [stroke]="1.2" /></div>
+      </section>
+
+      <div class="row wrap">
+        <button class="chip" [class.active]="categoryId() === null" (click)="pick(null)">All</button>
+        @for (c of categories(); track c.id) {
+          <button class="chip" [class.active]="categoryId() === c.id" (click)="pick(c.id)">{{ c.name }}</button>
+        }
+        <span class="spacer"></span>
+        <span class="muted small">{{ total() }} course{{ total() === 1 ? '' : 's' }}</span>
+      </div>
+
+      @if (loading() && !courses().length) {
+        <div class="grid grid-courses">
+          @for (i of [1,2,3,4,5,6,7,8]; track i) { <div class="skeleton" style="height:300px"></div> }
+        </div>
+      } @else if (!courses().length) {
+        <div class="card"><app-empty icon="search" title="No courses found" text="Try another search or category." /></div>
+      } @else {
+        <div class="grid grid-courses">
+          @for (c of courses(); track c.id) { <app-course-card [course]="c" /> }
+        </div>
+        @if (page() + 1 < totalPages()) {
+          <div class="row" style="justify-content:center">
+            <button class="btn btn-outline" (click)="more()" [disabled]="loading()">{{ loading() ? 'Loading…' : 'Load more' }}</button>
+          </div>
+        }
+      }
+    </div>
+  `,
+  styles: [`
+    .hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 24px; padding: 36px 40px;
+      border-radius: var(--radius-lg); color: #fff; background: var(--hero); box-shadow: var(--shadow); }
+    .hero-text { flex: 1; display: flex; flex-direction: column; gap: 10px; max-width: 620px; }
+    .hero-text h1 { font-size: 2.1rem; font-weight: 800; }
+    .hero-text p { opacity: .9; }
+    .eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+    .search { margin-top: 8px; }
+    .search .input { height: 50px; border: 0; font-size: 1rem; box-shadow: var(--shadow); }
+    .hero-art { opacity: .25; }
+    @media (max-width: 720px) { .hero { padding: 28px 22px; } .hero-art { display: none; } }
+  `],
+})
+export class CatalogPage {
+  private catalog = inject(CatalogApi);
+
+  protected readonly categories = signal<Category[]>([]);
+  protected readonly courses = signal<Course[]>([]);
+  protected readonly q = signal('');
+  protected readonly categoryId = signal<number | null>(null);
+  protected readonly page = signal(0);
+  protected readonly totalPages = signal(0);
+  protected readonly total = signal(0);
+  protected readonly loading = signal(false);
+  protected readonly search$ = new Subject<string>();
+
+  constructor() {
+    const qp = inject(ActivatedRoute).snapshot.queryParamMap;
+    this.q.set(qp.get('q') ?? '');
+    this.categoryId.set(qp.get('category') ? Number(qp.get('category')) : null);
+    this.catalog.categories().subscribe(c => this.categories.set(c));
+    this.search$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed()).subscribe(q => {
+      this.q.set(q);
+      this.load(true);
+    });
+    this.load(true);
+  }
+
+  protected pick(id: number | null) {
+    this.categoryId.set(id);
+    this.load(true);
+  }
+
+  protected more() {
+    this.page.update(p => p + 1);
+    this.load(false);
+  }
+
+  private load(reset: boolean) {
+    if (reset) this.page.set(0);
+    this.loading.set(true);
+    this.catalog.search({ q: this.q(), categoryId: this.categoryId(), page: this.page(), size: 12 }).subscribe({
+      next: res => {
+        this.courses.update(list => (reset ? res.content : [...list, ...res.content]));
+        this.totalPages.set(res.totalPages);
+        this.total.set(res.totalElements);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
+}

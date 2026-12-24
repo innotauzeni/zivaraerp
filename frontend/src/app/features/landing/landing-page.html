@@ -1,0 +1,126 @@
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" routerLink="/" [attr.aria-label]="brand + ' home'"><app-logo [size]="34" /></a>
+    <a class="nav-link hide-md" routerLink="/courses"><app-icon name="compass" [size]="16" /> Explore</a>
+    <form class="nav-search hide-sm" (ngSubmit)="search()">
+      <app-icon name="search" [size]="16" />
+      <input name="q" [(ngModel)]="q" placeholder="What do you want to learn?" />
+    </form>
+    <span class="spacer"></span>
+    <a class="nav-link hide-md" routerLink="/reels"><app-icon name="clapperboard" [size]="16" /> Reels</a>
+    <a class="nav-link hide-md" routerLink="/organizations">For business</a>
+    <a class="nav-link hide-md" [routerLink]="auth.isLoggedIn() ? '/instructor/courses' : '/register'">Teach</a>
+    <button class="btn btn-ghost btn-icon" (click)="theme.cycle()" aria-label="Toggle theme"><app-icon [name]="theme.isDark() ? 'moon' : 'sun'" /></button>
+    @if (auth.isLoggedIn()) {
+      @if (auth.can('learning.view')) {
+        <a class="btn btn-ghost btn-icon cart" routerLink="/cart" aria-label="Cart"><app-icon name="shopping-cart" />
+          @if (cart.count()) { <span class="cart-count">{{ cart.count() }}</span> }</a>
+      }
+      <a class="btn btn-outline hide-sm" routerLink="/my-learning">My learning</a>
+      <a routerLink="/dashboard" class="me" title="Dashboard"><app-avatar [name]="auth.user()?.fullName" [src]="auth.me()?.avatarUrl" [size]="36" /></a>
+    } @else {
+      <a class="btn btn-ghost hide-sm" routerLink="/login">Sign in</a>
+      <a class="btn btn-primary" routerLink="/register">Join for free</a>
+    }
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <span class="pill"><app-icon name="sparkles" [size]="14" /> Learn from practitioners</span>
+        <h1>Skills that move your <span class="grad">career</span> forward</h1>
+        <p class="lead">Video courses you can take at your own pace, from instructors who do the work. Pay with EcoCash, OneMoney or card.</p>
+        <form class="hero-search" (ngSubmit)="search()">
+          <app-icon name="search" />
+          <input name="hq" [(ngModel)]="q" placeholder="Search for anything — Java, design, Excel…" />
+          <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+        @if (home(); as h) {
+          <div class="stats">
+            <div><strong>{{ compact(h.stats.courses) }}</strong><span>courses</span></div>
+            <div><strong>{{ compact(h.stats.learners) }}</strong><span>learners</span></div>
+            <div><strong>{{ compact(h.stats.instructors) }}</strong><span>instructors</span></div>
+          </div>
+        }
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="float f1"><app-icon name="play-circle" [size]="22" /> <span>Lesson 4 · 12 min</span></div>
+        <div class="art-card">
+          <div class="art-thumb"><app-icon name="graduation-cap" [size]="64" [stroke]="1.4" /></div>
+          <div class="art-lines"><i style="width:80%"></i><i style="width:55%"></i><div class="progress"><span style="width:68%"></span></div></div>
+        </div>
+        <div class="float f2"><app-icon name="trophy" [size]="20" /> <span>Course completed!</span></div>
+      </div>
+    </div>
+  </section>
+
+  @if (home(); as h) {
+    @if (h.categories.length) {
+      <section class="wrap cats">
+        @for (row of h.categories; track row.category.id) {
+          <a class="chip" routerLink="/courses" [queryParams]="{ category: row.category.id }">{{ row.category.name }}</a>
+        }
+        <a class="chip" routerLink="/courses">All courses →</a>
+      </section>
+    }
+
+    <div class="wrap shelves">
+      @if (!h.newest.length) {
+        <div class="card"><app-empty icon="graduation-cap" title="Courses are coming soon" text="Instructors are preparing their first courses. Check back shortly — or start teaching yourself!">
+          <a class="btn btn-primary" routerLink="/register">Become an instructor</a></app-empty></div>
+      } @else {
+        <app-course-row title="Most popular" subtitle="What learners are taking right now" [courses]="h.popular" link="/courses" />
+        <app-course-row title="New and noteworthy" subtitle="Fresh courses from our instructors" [courses]="h.newest" link="/courses" />
+        @for (row of h.categories; track row.category.id) {
+          <app-course-row [title]="row.category.name" [subtitle]="row.category.description ?? ''" [courses]="row.courses"
+                          link="/courses" [linkParams]="{ category: row.category.id }" />
+        }
+      }
+    </div>
+  } @else {
+    <div class="wrap shelves"><div class="grid grid-courses">@for (i of [1,2,3,4]; track i) { <div class="skeleton" style="height:290px"></div> }</div></div>
+  }
+
+  <section class="wrap why">
+    <div class="why-item"><span class="why-icon"><app-icon name="play-circle" [size]="22" /></span><h3>Learn at your pace</h3>
+      <p class="muted">Lifetime access. Videos resume where you stopped, on any device.</p></div>
+    <div class="why-item"><span class="why-icon"><app-icon name="trophy" [size]="22" /></span><h3>Track your progress</h3>
+      <p class="muted">Mark lessons done and watch your courses fill up to 100%.</p></div>
+    <div class="why-item"><span class="why-icon"><app-icon name="smartphone" [size]="22" /></span><h3>Pay your way</h3>
+      <p class="muted">EcoCash, OneMoney, InnBucks and cards through Paynow.</p></div>
+    <div class="why-item"><span class="why-icon"><app-icon name="ticket-percent" [size]="22" /></span><h3>Deals & coupons</h3>
+      <p class="muted">Instructors run promotions — apply a code at checkout.</p></div>
+  </section>
+
+  <section class="wrap ctas">
+    <div class="cta business">
+      <span class="pill light"><app-icon name="building-2" [size]="14" /> For business & institutions</span>
+      <h2>Upskill your whole team</h2>
+      <p>Buy seats for the courses your people need, or a subscription to the whole catalog. Track everyone's progress, pay by invoice.</p>
+      <a class="btn" routerLink="/organizations">Get started</a>
+    </div>
+    <div class="cta teach">
+      <span class="pill"><app-icon name="presentation" [size]="14" /> Teach on {{ brand }}</span>
+      <h2>Share what you know</h2>
+      <p class="muted">Create a course, upload your videos and earn on every sale. You keep the biggest share.</p>
+      <a class="btn btn-primary" [routerLink]="auth.isLoggedIn() ? '/instructor/courses/new' : '/register'">Start teaching</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-inner">
+    <div class="stack-sm">
+      <a class="brand" routerLink="/" [attr.aria-label]="brand + ' home'"><app-logo [size]="30" /></a>
+      <p class="muted small">Learn anything. Teach everyone.</p>
+    </div>
+    <div class="foot-cols">
+      <div class="stack-sm"><strong>Learn</strong><a routerLink="/courses">All courses</a><a routerLink="/my-learning">My learning</a></div>
+      <div class="stack-sm"><strong>Teach</strong><a routerLink="/register">Become an instructor</a><a routerLink="/instructor/courses">Instructor dashboard</a></div>
+      <div class="stack-sm"><strong>Business</strong><a routerLink="/organizations">Organisations</a></div>
+    </div>
+  </div>
+  <div class="wrap faint small copy">© {{ year }} {{ brand }} · Learn. Grow. Know.</div>
+</footer>

@@ -1,0 +1,149 @@
+@if (d(); as d) {
+  <div class="page">
+    <a class="btn btn-ghost btn-sm" routerLink="/admin/users" style="align-self:flex-start"><app-icon name="arrow-left" [size]="16" /> All users</a>
+
+    <section class="card head">
+      <app-avatar [name]="d.profile.fullName" [src]="d.profile.avatarUrl" [size]="72" />
+      <div class="stack-sm" style="gap:4px;flex:1;min-width:0">
+        <h1>{{ d.profile.fullName }}</h1>
+        <span class="muted">{{ d.profile.email }}{{ d.profile.headline ? ' · ' + d.profile.headline : '' }}</span>
+        <div class="row wrap" style="gap:6px">
+          <span class="badge" [class]="'badge ' + (d.profile.status | tone)">{{ d.profile.status }}</span>
+          @for (r of d.profile.roles; track r) { <span class="badge primary">{{ r }}</span> }
+          <span class="faint small">Joined {{ d.profile.createdAt | date: 'mediumDate' }} ·
+            {{ d.profile.lastLoginAt ? 'last sign-in ' + (d.profile.lastLoginAt | ago) : 'never signed in' }}</span>
+        </div>
+      </div>
+      @if (canManage && !isSelf()) {
+        <button class="btn" [class.btn-danger]="d.profile.status === 'ACTIVE'" [class.btn-success]="d.profile.status !== 'ACTIVE'" (click)="toggleStatus()">
+          {{ d.profile.status === 'ACTIVE' ? 'Disable account' : 'Enable account' }}</button>
+        <button class="btn btn-outline danger-outline" type="button" (click)="deleteUser()" [disabled]="deleting()"><app-icon name="trash-2" [size]="16" /> Delete</button>
+      }
+    </section>
+
+    <div class="grid grid-4">
+      <app-stat-card label="Courses" [value]="d.stats.enrollments" icon="book-open" [hint]="d.stats.completed + ' completed'" />
+      <app-stat-card label="Paid orders" [value]="d.stats.paidOrders" icon="receipt" tone="var(--accent)" />
+      <app-stat-card label="Total spent" [value]="(d.stats.totalSpent | money)" icon="wallet" tone="var(--success)" />
+      <app-stat-card label="Signed-in devices" [value]="d.activeSessions" icon="monitor" tone="var(--warning)" />
+    </div>
+
+    <div class="tabs">
+      <button class="tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')"><app-icon name="user-round" [size]="16" /> Details & roles</button>
+      <button class="tab" [class.active]="tab() === 'learning'" (click)="setTab('learning')"><app-icon name="book-open" [size]="16" /> Learning</button>
+      <button class="tab" [class.active]="tab() === 'purchases'" (click)="setTab('purchases')"><app-icon name="receipt" [size]="16" /> Purchases</button>
+      <button class="tab" [class.active]="tab() === 'security'" (click)="setTab('security')"><app-icon name="shield" [size]="16" /> Security</button>
+    </div>
+
+    @switch (tab()) {
+      @case ('overview') {
+        <div class="split">
+          <form class="card form-grid" (ngSubmit)="save()" #f="ngForm">
+            <h2 class="full">Details</h2>
+            <div class="field"><label for="n">Full name</label><input id="n" class="input" name="n" [(ngModel)]="form.fullName" required [disabled]="!canManage" /></div>
+            <div class="field"><label for="e">Email</label><input id="e" class="input" type="email" name="e" [(ngModel)]="form.email" required email [disabled]="!canManage" /></div>
+            <div class="field"><label for="h">Headline</label><input id="h" class="input" name="h" [(ngModel)]="form.headline" maxlength="120" [disabled]="!canManage" /></div>
+            <div class="field"><label for="p">Phone</label><input id="p" class="input" name="p" [(ngModel)]="form.phone" maxlength="30" [disabled]="!canManage" /></div>
+            @if (d.profile.bio) { <div class="field full"><span class="label">About</span><p class="muted small">{{ d.profile.bio }}</p></div> }
+            @if (canManage) { <div class="full row"><span class="spacer"></span><button class="btn btn-primary" type="submit" [disabled]="f.invalid">Save details</button></div> }
+          </form>
+
+          <aside class="stack">
+            @if (canManage) {
+              <section class="card stack-sm">
+                <h3>Roles</h3>
+                <p class="hint">Permissions and menus come from every role the user has.</p>
+                @for (r of roles(); track r.id) {
+                  <label class="role-opt" [class.on]="selectedRoles().has(r.id)">
+                    <input type="checkbox" [checked]="selectedRoles().has(r.id)" (change)="toggleRole(r.id)" [disabled]="isSelf() && r.name === 'ADMIN'" />
+                    <span class="stack-sm" style="gap:0"><strong>{{ r.name }}</strong><span class="faint small">{{ r.description || r.level }}</span></span>
+                  </label>
+                }
+                <button class="btn btn-primary" (click)="saveRoles()" [disabled]="!selectedRoles().size">Save roles</button>
+              </section>
+            }
+            <section class="card stack-sm">
+              <h3>Organisations</h3>
+              @for (o of d.organizations; track o.organizationId) {
+                <div class="kv"><a [routerLink]="['/organizations', o.organizationId]">{{ o.name }}</a>
+                  <span class="small muted">{{ o.role.toLowerCase() }} · {{ o.status.toLowerCase() }}</span></div>
+              } @empty { <p class="muted small">Not part of any organisation.</p> }
+            </section>
+          </aside>
+        </div>
+      }
+
+      @case ('learning') {
+        <div class="card pad-0">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Course</th><th>Access</th><th>Enrolled</th><th>Last opened</th><th style="width:200px">Progress</th></tr></thead>
+              <tbody>
+                @for (e of d.enrollments; track e.id) {
+                  <tr>
+                    <td><a class="strong" [routerLink]="['/courses', e.course.id]">{{ e.course.title }}</a><br /><span class="faint small">{{ e.course.instructorName }}</span></td>
+                    <td><span class="badge" [class]="'badge ' + (e.source | tone)">{{ e.source }}</span></td>
+                    <td class="small">{{ e.enrolledAt | date: 'mediumDate' }}</td>
+                    <td class="small">{{ e.lastAccessedAt ? (e.lastAccessedAt | ago) : '—' }}</td>
+                    <td><app-progress [value]="e.progress.percent" /></td>
+                  </tr>
+                } @empty { <tr><td colspan="5"><app-empty icon="book-open" title="Not enrolled in any course" /></td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @case ('purchases') {
+        <div class="card pad-0">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Order</th><th>Items</th><th>Method</th><th>Status</th><th class="right">Total</th></tr></thead>
+              <tbody>
+                @for (o of d.orders; track o.reference) {
+                  <tr>
+                    <td><a class="mono small" routerLink="/checkout/return" [queryParams]="{ reference: o.reference }">{{ o.reference }}</a><br /><span class="faint small">{{ o.createdAt | ago }}</span></td>
+                    <td class="small">@for (i of o.items; track $index) { {{ i.title }}<br /> }</td>
+                    <td><span class="badge">{{ o.method }}</span></td>
+                    <td><span class="badge" [class]="'badge ' + (o.status | tone)">{{ o.status }}</span></td>
+                    <td class="right strong">{{ o.total | money: o.currency }}</td>
+                  </tr>
+                } @empty { <tr><td colspan="5"><app-empty icon="receipt" title="No purchases" /></td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+
+      @case ('security') {
+        <div class="grid grid-2">
+          @if (canManage) {
+            <section class="card stack">
+              <h2>Reset password</h2>
+              <p class="muted small">Leave empty to generate a temporary password. The user is signed out of every device.</p>
+              <input class="input" type="text" placeholder="New password (optional)" [(ngModel)]="newPassword" name="np" autocomplete="off" />
+              <button class="btn btn-primary" (click)="resetPassword()"><app-icon name="key-round" [size]="16" /> Reset password</button>
+              @if (tempPassword(); as t) {
+                <div class="stack-sm">
+                  <span class="label">Temporary password — share it securely, it won't be shown again</span>
+                  <div class="row"><span class="temp">{{ t }}</span><button class="btn btn-outline btn-sm" (click)="copy(t)"><app-icon name="copy" [size]="14" /> Copy</button></div>
+                </div>
+              }
+            </section>
+            <section class="card stack">
+              <h2>Sessions</h2>
+              <p class="muted">{{ d.activeSessions }} signed-in device(s).</p>
+              <button class="btn btn-danger" (click)="signOutEverywhere()" [disabled]="!d.activeSessions"><app-icon name="log-out" [size]="16" /> Sign out everywhere</button>
+            </section>
+          }
+        </div>
+        <section class="card pad-0">
+          <div class="card-head" style="padding:20px 20px 0"><h2>Sign-in history</h2></div>
+          <app-login-history [events]="logins()" />
+        </section>
+      }
+    }
+  </div>
+} @else {
+  <div class="skeleton" style="height:220px"></div>
+}
