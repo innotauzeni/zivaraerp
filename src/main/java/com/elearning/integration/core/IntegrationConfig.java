@@ -16,6 +16,7 @@ public class IntegrationConfig {
         ex.setMaxPoolSize(8);
         ex.setQueueCapacity(2000);
         ex.setThreadNamePrefix("integration-");
+        ex.setTaskDecorator(com.elearning.tenant.TenantContext::wrap);
         ex.setWaitForTasksToCompleteOnShutdown(true);
         ex.setAwaitTerminationSeconds(10);
         ex.initialize();

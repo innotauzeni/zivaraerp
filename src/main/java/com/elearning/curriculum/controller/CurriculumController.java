@@ -113,6 +113,18 @@ public class CurriculumController {
         return curriculumService.confirmVideo(id, auth.getName(), request);
     }
 
+    @PostMapping(value = "/lessons/{id}/captions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(CAN_EDIT)
+    public LessonResponse uploadCaptions(@PathVariable Long id, Authentication auth, @RequestPart("file") MultipartFile file) {
+        return curriculumService.uploadCaptions(id, auth.getName(), file);
+    }
+
+    @DeleteMapping("/lessons/{id}/captions")
+    @PreAuthorize(CAN_EDIT)
+    public LessonResponse removeCaptions(@PathVariable Long id, Authentication auth) {
+        return curriculumService.removeCaptions(id, auth.getName());
+    }
+
     @DeleteMapping("/lessons/{id}/video")
     @PreAuthorize(CAN_EDIT)
     public LessonResponse removeVideo(@PathVariable Long id, Authentication auth) {

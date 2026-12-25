@@ -19,7 +19,7 @@ export class AdminApi {
   users(opts: { q?: string; role?: string; status?: string; page?: number; size?: number } = {}) { return this.api.get<Page<User>>('/users', { ...opts }); }
   setUserRoles(id: number, ids: number[]) { return this.api.put<User>(`/users/${id}/roles`, { ids }); }
   setUserStatus(id: number, status: AccountStatus) { return this.api.put<User>(`/users/${id}/status`, { status }); }
-  createUser(body: { fullName: string; email: string; password: string | null; roleIds: number[] }) {
+  createUser(body: { fullName: string; email: string; password: string | null; roleIds: number[]; sendWelcomeEmail?: boolean }) {
     return this.api.post<{ user: Profile; temporaryPassword: string | null }>('/users', body);
   }
   updateUser(id: number, body: { fullName: string; email: string; headline: string | null; phone: string | null }) {

@@ -104,7 +104,7 @@ public class PullTargets {
         Long roleId = roleRepository.findByName(roleName)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown role " + roleName)).getId();
         String password = blank(text(r, "password")) ? null : text(r, "password");
-        userService.create(new AccountDtos.AdminCreateUserRequest(text(r, "fullName").trim(), email, password, Set.of(roleId)));
+        userService.create(new AccountDtos.AdminCreateUserRequest(text(r, "fullName").trim(), email, password, Set.of(roleId), false));
         User created = userRepository.findByEmail(email).orElseThrow();
         if (!blank(text(r, "phone"))) created.setPhone(text(r, "phone").trim());
         if (!blank(text(r, "headline"))) created.setHeadline(text(r, "headline").trim());

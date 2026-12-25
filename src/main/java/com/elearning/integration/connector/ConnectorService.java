@@ -457,7 +457,6 @@ public class ConnectorService {
     }
 
     /** Every minute: PULL flows whose schedule is due. */
-    @Scheduled(fixedDelay = 60_000, initialDelay = 45_000)
     public void runDuePulls() {
         try {
             List<Long> due = tx.execute(s -> {

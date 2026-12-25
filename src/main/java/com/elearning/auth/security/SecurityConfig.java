@@ -72,7 +72,7 @@ public class SecurityConfig {
 
                         // Paynow server-to-server callback, verified by its SHA-512 hash
                         .requestMatchers(HttpMethod.POST, "/payments/paynow/result", "/payments/gateways/*/webhook").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/payments/gateways/*/pay").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/payments/gateways/*/pay", "/site/branding").permitAll()
                         // order matters: these must be matched before the public /courses/*
                         .requestMatchers(HttpMethod.GET, "/courses/mine", "/courses/admin").authenticated()
                         .requestMatchers(HttpMethod.GET,
@@ -99,7 +99,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Tenant", "X-Tenant-Host"));
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

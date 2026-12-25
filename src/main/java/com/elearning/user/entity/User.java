@@ -48,6 +48,10 @@ public class User extends BaseEntity {
     @Column(name = "avatar_key", length = 255)
     private String avatarKey;
 
+    /** Receive notification emails (announcements, answers, receipts…). */
+    @Column(name = "email_notifications", nullable = false)
+    private boolean emailNotifications = true;
+
     @Column(name = "last_login_at")
     private java.time.LocalDateTime lastLoginAt;
 

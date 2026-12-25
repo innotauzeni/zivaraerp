@@ -27,6 +27,7 @@ import java.util.Objects;
 public class NotificationService {
     private final NotificationRepository repository;
     private final UserRepository userRepository;
+    private final NotificationMailer mailer;
 
     public record NotificationResponse(Long id, NotificationType type, String title, String body, String link,
                                        boolean read, LocalDateTime createdAt) {
@@ -45,6 +46,7 @@ public class NotificationService {
     public void notify(User user, NotificationType type, String title, String body, String link) {
         if (user == null) return;
         repository.save(build(user, type, title, body, link));
+        mailer.emailUser(user, type, title, body, link);
     }
 
     /** Fan-out to many users (e.g. an announcement to every learner); skips {@code exceptUserId}. */
@@ -54,6 +56,7 @@ public class NotificationService {
         userIds.stream().filter(Objects::nonNull).distinct().filter(id -> !id.equals(exceptUserId))
                 .forEach(id -> batch.add(build(userRepository.getReferenceById(id), type, title, body, link)));
         repository.saveAll(batch);
+        mailer.emailUsers(userIds, exceptUserId, type, title, body, link);
         return batch.size();
     }
 

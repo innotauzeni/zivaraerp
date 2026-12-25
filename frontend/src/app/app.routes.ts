@@ -8,6 +8,8 @@ const p = (...permissions: string[]) => ({ canActivate: [authGuard], data: { per
 export const routes: Routes = [
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'login' } },
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'register' } },
+  { path: 'forgot-password', loadComponent: () => import('./features/auth/password-reset-page').then(m => m.PasswordResetPage), data: { mode: 'forgot' } },
+  { path: 'reset-password', loadComponent: () => import('./features/auth/password-reset-page').then(m => m.PasswordResetPage), data: { mode: 'reset' } },
   { path: 'verify/:code', loadComponent: () => import('./features/learning/certificates-page').then(m => m.VerifyPage) },
   // public landing page (own header/footer, outside the app shell)
   { path: '', pathMatch: 'full', loadComponent: () => import('./features/landing/landing-page').then(m => m.LandingPage) },
@@ -30,6 +32,7 @@ export const routes: Routes = [
       { path: 'integrations/runs', ...p('integrations.manage'), loadComponent: () => import('./features/integrations/runs-page').then(m => m.RunsPage) },
       { path: 'notifications', canActivate: [authGuard], loadComponent: () => import('./features/notifications/notifications-page').then(m => m.NotificationsPage) },
       { path: 'wishlist', ...p('learning.view'), loadComponent: () => import('./features/catalog/wishlist-page').then(m => m.WishlistPage) },
+      { path: 'instructor/studio', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/studio/studio-page').then(m => m.StudioPage) },
       { path: 'instructor/questions', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/instructor/questions-page').then(m => m.QuestionsPage) },
       { path: 'profile', canActivate: [authGuard], loadComponent: () => import('./features/account/profile-page').then(m => m.ProfilePage) },
 
@@ -68,6 +71,9 @@ export const routes: Routes = [
       { path: 'admin/orders', ...p('orders.view'), loadComponent: () => import('./features/checkout/orders-page').then(m => m.OrdersPage), data: { permissions: ['orders.view'], scope: 'all' } },
       { path: 'admin/coupons', ...p('coupons.manage_all'), loadComponent: () => import('./features/commerce/coupons-page').then(m => m.CouponsPage) },
       { path: 'admin/organizations', ...p('organizations.manage'), loadComponent: () => import('./features/admin/admin-organizations-page').then(m => m.AdminOrganizationsPage) },
+      { path: 'admin/schools', ...p('platform.manage'), loadComponent: () => import('./features/admin/schools-page').then(m => m.SchoolsPage) },
+      { path: 'admin/storage', ...p('settings.manage'), loadComponent: () => import('./features/admin/storage-page').then(m => m.StoragePage) },
+      { path: 'admin/branding', ...p('settings.manage'), loadComponent: () => import('./features/admin/branding-page').then(m => m.BrandingPage) },
       { path: 'admin/payment-gateways', ...p('payments.manage'), loadComponent: () => import('./features/admin/payment-gateways-page').then(m => m.PaymentGatewaysPage) },
       { path: 'admin/payouts', ...p('payouts.manage'), loadComponent: () => import('./features/admin/payouts-page').then(m => m.PayoutsPage) },
 

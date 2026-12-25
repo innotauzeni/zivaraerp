@@ -12,6 +12,8 @@ public enum FileKind {
             "image/png", ".png",
             "image/webp", ".webp"),
             "Only JPEG, PNG or WebP images are allowed"),
+    /** WebVTT subtitles. */
+    CAPTIONS(Map.of("text/vtt", ".vtt"), "Subtitles must be a WebVTT (.vtt) file"),
     VIDEO(Map.of(
             "video/mp4", ".mp4",
             "video/webm", ".webm",

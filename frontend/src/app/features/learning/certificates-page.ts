@@ -6,6 +6,7 @@ import { ToastService } from '../../core/toast.service';
 import { ContentApi } from '../../data/content.api';
 import { UI } from '../../shared/ui';
 import { environment } from '../../../environments/environment';
+import { BrandingService } from '../../core/branding.service';
 
 /** The learner's certificates with view / download / share. */
 @Component({
@@ -68,12 +69,12 @@ export class CertificatesPage {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
-      <a class="brand" routerLink="/"><span class="mark"><app-icon name="graduation-cap" [size]="20" /></span>{{ brand }}</a>
+      <a class="brand" routerLink="/"><span class="mark"><app-icon name="graduation-cap" [size]="20" /></span>{{ brand() }}</a>
       <section class="card box">
         @if (cert(); as c) {
           <div class="seal ok"><app-icon name="badge-check" [size]="40" /></div>
           <h1>Valid certificate</h1>
-          <p class="muted">This certificate was issued by {{ brand }}.</p>
+          <p class="muted">This certificate was issued by {{ brand() }}.</p>
           <div class="details">
             <div class="kv"><span class="muted">Awarded to</span><strong>{{ c.learnerName }}</strong></div>
             <div class="kv"><span class="muted">Course</span><strong>{{ c.courseTitle }}</strong></div>
@@ -109,7 +110,7 @@ export class CertificatesPage {
 export class VerifyPage {
   protected api = inject(ContentApi);
   readonly code = input.required<string>();
-  protected readonly brand = environment.brandName;
+  protected readonly brand = inject(BrandingService).name;
   protected readonly cert = signal<CertificateView | null>(null);
   protected readonly missing = signal(false);
 

@@ -31,6 +31,8 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccountService accountService;
+    private final com.elearning.auth.service.PasswordResetService passwordResets;
+    private final com.elearning.tenant.TenantLimits limits;
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
@@ -38,6 +40,7 @@ public class UserService {
         if (userRepository.findByEmail(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         }
+        limits.checkUsers();
         AccountType type = request.accountType() == null ? AccountType.STUDENT : request.accountType();
         Role role = roleRepository.findByName(type.name())
                 .orElseThrow(() -> new IllegalStateException("Seeded role missing: " + type));
@@ -50,6 +53,7 @@ public class UserService {
         user.getRoles().add(role);
         UserResponse saved = UserResponse.from(userRepository.save(user));
         webhooks.publish(com.elearning.integration.webhook.WebhookEvent.UserRegistered, saved.id(), null, saved);
+        passwordResets.sendRegistrationWelcome(user);
         return saved;
     }
 
@@ -62,6 +66,7 @@ public class UserService {
                 .flatMap(r -> r.getPermissions().stream())
                 .filter(com.elearning.rbac.entity.Permission::isActive)
                 .map(com.elearning.rbac.entity.Permission::getName)
+                .filter(com.elearning.tenant.TenantUrls::visible)
                 .distinct().sorted().toList();
         return new MeResponse(UserResponse.from(user), permissions, accountService.avatarUrl(user));
     }
@@ -78,6 +83,7 @@ public class UserService {
         if (userRepository.findByEmail(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
         }
+        limits.checkUsers();
         String password = r.password() == null || r.password().isBlank() ? temporaryPassword() : r.password();
         Set<Long> roleIds = r.roleIds() == null || r.roleIds().isEmpty()
                 ? Set.of(roleRepository.findByName(RoleNames.STUDENT).orElseThrow().getId()) : r.roleIds();
@@ -92,6 +98,7 @@ public class UserService {
         user.setRoles(new HashSet<>(roles));
         userRepository.save(user);
         webhooks.publish(com.elearning.integration.webhook.WebhookEvent.UserCreated, user.getId(), null, UserResponse.from(user));
+        if (!Boolean.FALSE.equals(r.sendWelcomeEmail()) && (r.password() == null || r.password().isBlank())) passwordResets.sendWelcome(user);
         return new com.elearning.user.dto.AccountDtos.CreatedUserResponse(accountService.toProfile(user),
                 r.password() == null || r.password().isBlank() ? password : null);
     }

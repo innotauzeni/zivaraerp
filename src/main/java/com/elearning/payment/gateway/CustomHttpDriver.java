@@ -223,7 +223,7 @@ public class CustomHttpDriver implements GatewayDriver {
     private String token(Ctx ctx, JsonNode vars) {
         JsonNode t = ctx.config().path("token");
         int cacheSeconds = t.path("cacheSeconds").asInt(0);
-        String key = ctx.gateway().getId() + "|" + t.path("url").asString("");
+        String key = com.elearning.tenant.TenantContext.code() + "|" + ctx.gateway().getId() + "|" + t.path("url").asString("");
         CachedToken c = tokens.get(key);
         if (cacheSeconds > 0 && c != null && c.expiresAt() > System.currentTimeMillis()) return c.token();
         GatewayHttp.Response r = call(t, vars, "Sign in");

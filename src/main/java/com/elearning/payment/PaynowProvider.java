@@ -40,6 +40,8 @@ public class PaynowProvider implements PaymentProvider {
 
     private final PaymentProperties props;
     private final RestClient http;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.elearning.settings.SiteSettingsService siteSettings;
 
     public PaynowProvider(PaymentProperties props) {
         this.props = props;
@@ -69,8 +71,10 @@ public class PaynowProvider implements PaymentProvider {
         fields.put("reference", order.getReference());
         fields.put("amount", order.getTotal().setScale(2, RoundingMode.HALF_UP).toPlainString());
         fields.put("additionalinfo", summary(order));
-        fields.put("returnurl", props.returnUrl() + "?reference=" + order.getReference());
-        fields.put("resulturl", props.resultUrl());
+        String returnUrl = props.returnUrl();
+        try { returnUrl = com.elearning.tenant.TenantUrls.frontend(returnUrl, siteSettings.get().publicUrl()); } catch (RuntimeException ignored) { }
+        fields.put("returnurl", returnUrl + "?reference=" + order.getReference());
+        fields.put("resulturl", com.elearning.tenant.TenantUrls.api(props.resultUrl()));
         fields.put("authemail", notBlank(props.paynow().authEmail()) ? props.paynow().authEmail() : payerEmail);
         if (method.isMobile()) {
             fields.put("phone", phone);

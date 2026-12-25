@@ -23,10 +23,17 @@ public class CertificatePdf {
     private static final Color GOLD = new Color(0xc9, 0xa2, 0x27);
     private static final Color PAPER = new Color(0xfb, 0xfa, 0xff);
 
-    @Value("${app.brand-name:Zivara}")
-    private String brand;
+    private final com.elearning.settings.SiteSettingsService settings;
+
+    public CertificatePdf(com.elearning.settings.SiteSettingsService settings) {
+        this.settings = settings;
+    }
 
     public byte[] render(Certificate c, String verifyUrl) {
+        String brand = settings.get().siteName();
+        Color brandColor;
+        try { brandColor = settings.get().primaryAwt(); } catch (RuntimeException e) { brandColor = INDIGO; }
+        byte[] logo = settings.logoBytes();
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Rectangle page = PageSize.A4.rotate();
             Document doc = new Document(page, 0, 0, 0, 0);
@@ -46,7 +53,7 @@ public class CertificatePdf {
             cb.setColorFill(PAPER);
             cb.rectangle(0, 0, w, h);
             cb.fill();
-            cb.setColorStroke(INDIGO);
+            cb.setColorStroke(brandColor);
             cb.setLineWidth(6);
             cb.rectangle(22, 22, w - 44, h - 44);
             cb.stroke();
@@ -55,7 +62,7 @@ public class CertificatePdf {
             cb.rectangle(34, 34, w - 68, h - 68);
             cb.stroke();
             // corner accents
-            cb.setColorFill(INDIGO);
+            cb.setColorFill(brandColor);
             for (float[] p : new float[][]{{22, h - 22, 1, -1}, {w - 22, h - 22, -1, -1}, {22, 22, 1, 1}, {w - 22, 22, -1, 1}}) {
                 cb.moveTo(p[0], p[1]);
                 cb.lineTo(p[0] + 70 * p[2], p[1]);
@@ -64,10 +71,18 @@ public class CertificatePdf {
                 cb.fill();
             }
 
-            text(cb, sansBold, 13, INDIGO, brand.toUpperCase(Locale.ROOT), cx, h - 92, 4);
+            if (logo != null) {
+                try {
+                    com.lowagie.text.Image img = com.lowagie.text.Image.getInstance(logo);
+                    img.scaleToFit(160, 46);
+                    img.setAbsolutePosition(cx - img.getScaledWidth() / 2, h - 82);
+                    cb.addImage(img);
+                } catch (Exception ignored) { }
+            }
+            text(cb, sansBold, 13, brandColor, brand.toUpperCase(Locale.ROOT), cx, h - 92 - (logo != null ? 14 : 0), 4);
             text(cb, serifBold, 38, INK, "CERTIFICATE OF COMPLETION", cx, h - 150, 2);
             text(cb, serifItalic, 17, MUTED, "This is to certify that", cx, h - 200, 0);
-            text(cb, serifBold, 42, INDIGO, c.getLearnerName(), cx, h - 255, 0);
+            text(cb, serifBold, 42, brandColor, c.getLearnerName(), cx, h - 255, 0);
             cb.setColorStroke(GOLD);
             cb.setLineWidth(1);
             cb.moveTo(cx - 220, h - 270);

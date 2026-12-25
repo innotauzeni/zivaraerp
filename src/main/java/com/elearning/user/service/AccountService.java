@@ -131,4 +131,17 @@ public class AccountService {
     private static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
     }
+
+    @Transactional(readOnly = true)
+    public boolean emailNotifications(String email) {
+        return userRepository.findByEmail(email).map(com.elearning.user.entity.User::isEmailNotifications).orElse(true);
+    }
+
+    @Transactional
+    public boolean setEmailNotifications(String email, boolean enabled) {
+        com.elearning.user.entity.User u = userRepository.findByEmail(email)
+                .orElseThrow(() -> new com.elearning.common.exception.ResourceNotFoundException("User not found"));
+        u.setEmailNotifications(enabled);
+        return enabled;
+    }
 }

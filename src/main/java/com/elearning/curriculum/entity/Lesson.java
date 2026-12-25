@@ -35,6 +35,10 @@ public class Lesson extends BaseEntity {
     @Column(name = "video_key", length = 255)
     private String videoKey;
 
+    /** Storage key of the WebVTT subtitles for the video. */
+    @Column(name = "captions_key", length = 255)
+    private String captionsKey;
+
     @Column(name = "duration_seconds", nullable = false)
     private int durationSeconds;
 

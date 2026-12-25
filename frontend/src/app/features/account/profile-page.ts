@@ -7,6 +7,7 @@ import { ToastService } from '../../core/toast.service';
 import { AccountApi } from '../../data/account.api';
 import { AvatarComponent, LoginHistoryComponent, SessionListComponent } from '../../shared/account-ui';
 import { UI } from '../../shared/ui';
+import { ApiService } from '../../core/api.service';
 
 type Tab = 'profile' | 'security' | 'activity';
 
@@ -75,6 +76,15 @@ type Tab = 'profile' | 'security' | 'activity';
               </form>
 
               <section class="card stack">
+                <h2>Email notifications</h2>
+                <label class="pref">
+                  <input type="checkbox" [checked]="emailNotifications()" (change)="toggleEmails($any($event.target).checked)" />
+                  <span><strong>Email me about my courses</strong><br />
+                    <span class="faint small">Announcements, answers to my questions, receipts, certificates and invitations. Password emails are always sent.</span></span>
+                </label>
+              </section>
+
+              <section class="card stack">
                 <div class="card-head" style="margin:0"><h2>Signed-in devices</h2>
                   <button class="btn btn-danger btn-sm" (click)="signOutAll()" [disabled]="!sessions().length">Sign out everywhere</button></div>
                 <app-session-list [sessions]="sessions()" [canRevoke]="true" (revoke)="revoke($event)" />
@@ -94,6 +104,8 @@ type Tab = 'profile' | 'security' | 'activity';
     }
   `,
   styles: [`
+    .pref { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+    .pref input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--primary); }
     .cover { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; background:
       linear-gradient(var(--surface), var(--surface)) padding-box, var(--hero) border-box; border: 1px solid transparent; }
     .photo { position: relative; cursor: pointer; }
@@ -107,6 +119,7 @@ export class ProfilePage {
   private api = inject(AccountApi);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
+  private http = inject(ApiService);
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly tab = signal<Tab>('profile');
@@ -118,8 +131,18 @@ export class ProfilePage {
   protected form = { fullName: '', headline: '' as string | null, bio: '' as string | null, phone: '' as string | null };
   protected pw = { current: '', next: '', repeat: '' };
 
+  protected readonly emailNotifications = signal(true);
+
   constructor() {
     this.api.profile().subscribe(p => this.show(p));
+    this.http.get<{ emailNotifications: boolean }>('/account/preferences', undefined, true).subscribe({ next: r => this.emailNotifications.set(r.emailNotifications), error: () => {} });
+  }
+
+  protected toggleEmails(on: boolean) {
+    this.http.put<{ emailNotifications: boolean }>('/account/preferences', { emailNotifications: on }).subscribe(r => {
+      this.emailNotifications.set(r.emailNotifications);
+      this.toast.success(on ? 'You will get email updates' : 'Email updates switched off');
+    });
   }
 
   protected setTab(t: Tab) {

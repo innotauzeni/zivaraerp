@@ -32,6 +32,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class CourseService {
+    private final com.elearning.tenant.TenantLimits limits;
     private static final long MAX_THUMBNAIL_BYTES = 5L * 1024 * 1024;
 
     private final com.elearning.integration.webhook.Webhooks webhooks;
@@ -75,6 +76,7 @@ public class CourseService {
 
     @Transactional
     public CourseResponse create(String email, CourseRequest request) {
+        limits.checkCourses();
         User instructor = currentUser(email);
         Course course = new Course();
         apply(course, request);

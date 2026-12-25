@@ -1,6 +1,6 @@
 <header class="nav">
   <div class="wrap nav-inner">
-    <a class="brand" routerLink="/" [attr.aria-label]="brand + ' home'"><app-logo [size]="34" /></a>
+    <a class="brand" routerLink="/" [attr.aria-label]="brand() + ' home'"><app-logo [size]="34" /></a>
     <a class="nav-link hide-md" routerLink="/courses"><app-icon name="compass" [size]="16" /> Explore</a>
     <form class="nav-search hide-sm" (ngSubmit)="search()">
       <app-icon name="search" [size]="16" />
@@ -102,7 +102,7 @@
       <a class="btn" routerLink="/organizations">Get started</a>
     </div>
     <div class="cta teach">
-      <span class="pill"><app-icon name="presentation" [size]="14" /> Teach on {{ brand }}</span>
+      <span class="pill"><app-icon name="presentation" [size]="14" /> Teach on {{ brand() }}</span>
       <h2>Share what you know</h2>
       <p class="muted">Create a course, upload your videos and earn on every sale. You keep the biggest share.</p>
       <a class="btn btn-primary" [routerLink]="auth.isLoggedIn() ? '/instructor/courses/new' : '/register'">Start teaching</a>
@@ -113,7 +113,7 @@
 <footer class="footer">
   <div class="wrap foot-inner">
     <div class="stack-sm">
-      <a class="brand" routerLink="/" [attr.aria-label]="brand + ' home'"><app-logo [size]="30" /></a>
+      <a class="brand" routerLink="/" [attr.aria-label]="brand() + ' home'"><app-logo [size]="30" /></a>
       <p class="muted small">Learn anything. Teach everyone.</p>
     </div>
     <div class="foot-cols">
@@ -122,5 +122,10 @@
       <div class="stack-sm"><strong>Business</strong><a routerLink="/organizations">Organisations</a></div>
     </div>
   </div>
-  <div class="wrap faint small copy">© {{ year }} {{ brand }} · Learn. Grow. Know.</div>
+  <div class="wrap faint small copy">
+    @if (b().supportEmail || b().supportPhone || b().address) {
+      <div class="contact">@if (b().supportEmail) { <a [href]="'mailto:' + b().supportEmail">{{ b().supportEmail }}</a> }@if (b().supportPhone) { <span> · {{ b().supportPhone }}</span> }@if (b().address) { <span> · {{ b().address }}</span> }</div>
+    }
+    {{ b().footerText || ('© ' + year + ' ' + brand() + (b().tagline ? ' · ' + b().tagline : '')) }}
+  </div>
 </footer>

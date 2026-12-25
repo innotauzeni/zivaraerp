@@ -29,6 +29,7 @@ public class JwtService {
         Date expiry = new Date(now.getTime()+expirationMs);
         return Jwts.builder()
                 .subject(email)
+                .claim("tid", com.elearning.tenant.TenantContext.code())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(singingKey)
@@ -40,7 +41,9 @@ public class JwtService {
     }
 public boolean isTokenValid(String token,String email){
     Claims claims = extractClaims(token);
-    return email.equals(claims.getSubject()) &&  claims.getExpiration().after(new Date());
+    String tid = claims.get("tid", String.class);
+    boolean sameSchool = tid == null ? com.elearning.tenant.TenantContext.isDefault() : tid.equals(com.elearning.tenant.TenantContext.code());
+    return sameSchool && email.equals(claims.getSubject()) &&  claims.getExpiration().after(new Date());
 }
 private Claims extractClaims(String token){
         return Jwts.parser()

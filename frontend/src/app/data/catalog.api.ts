@@ -51,5 +51,6 @@ export class CatalogApi {
   uploadVideo(lessonId: number, file: File, durationSeconds?: number) {
     return this.api.upload<Lesson>(`/lessons/${lessonId}/video`, file, { durationSeconds });
   }
+  uploadCaptions(lessonId: number, file: File) { return this.api.upload<Lesson>(`/lessons/${lessonId}/captions`, file); }
   removeVideo(lessonId: number) { return this.api.delete<Lesson>(`/lessons/${lessonId}/video`); }
 }

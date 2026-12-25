@@ -13,7 +13,9 @@ import { IconComponent } from './icon.component';
     @if (lesson().type === 'VIDEO') {
       @if (lesson().videoUrl) {
         <video #video class="video" [src]="lesson().videoUrl" controls playsinline
-               (loadedmetadata)="resume()" (timeupdate)="tick()" (ended)="ended.emit()"></video>
+               (loadedmetadata)="resume()" (timeupdate)="tick()" (ended)="ended.emit()">
+          @if (lesson().captionsUrl) { <track kind="subtitles" srclang="en" label="English" [src]="lesson().captionsUrl" default /> }
+        </video>
       } @else {
         <div class="video placeholder"><app-icon name="video-off" [size]="40" /><span>Video coming soon</span></div>
       }

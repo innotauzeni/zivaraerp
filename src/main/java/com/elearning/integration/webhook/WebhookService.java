@@ -317,7 +317,6 @@ public class WebhookService {
     }
 
     /** Retries whose time has come (every 30 s). */
-    @Scheduled(fixedDelay = 30_000, initialDelay = 30_000)
     public void retryDue() {
         try {
             List<Long> due = tx.execute(s -> {
@@ -332,7 +331,6 @@ public class WebhookService {
     }
 
     /** Keeps 30 days of finished deliveries. */
-    @Scheduled(cron = "0 30 3 * * *")
     public void purgeOld() {
         tx.executeWithoutResult(s -> deliveries.purgeBefore(LocalDateTime.now().minusDays(30)));
     }

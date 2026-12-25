@@ -11,6 +11,7 @@ import { AvatarComponent } from '../shared/account-ui';
 import { LogoComponent } from '../shared/logo.component';
 import { MenuStore } from './menu.store';
 import { environment } from '../../environments/environment';
+import { BrandingService } from '../core/branding.service';
 
 @Component({
   selector: 'app-shell',
@@ -27,7 +28,7 @@ export class ShellComponent {
   private wishlist = inject(WishlistStore);
   private router = inject(Router);
 
-  protected readonly brand = environment.brandName;
+  protected readonly brand = inject(BrandingService).name;
   protected readonly sidebarOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
   protected readonly expanded = signal<Set<number>>(new Set());

@@ -84,6 +84,10 @@ import { UI } from '../../shared/ui';
                 }
               </div>
               <span class="hint">Defaults to STUDENT when none is picked.</span></div>
+            @if (!form.password) {
+              <label class="row" style="gap:8px"><input type="checkbox" name="welcome" [(ngModel)]="form.sendWelcomeEmail" />
+                Email them a link to set their own password <span class="faint small">(needs email set up in Branding & email)</span></label>
+            }
             <div class="row"><span class="spacer"></span><button class="btn btn-primary" type="submit" [disabled]="f.invalid || busy()">Add user</button></div>
           </form>
         }
@@ -112,7 +116,7 @@ export class UsersPage {
   protected readonly createOpen = signal(false);
   protected readonly busy = signal(false);
   protected readonly created = signal<{ id: number; name: string; email: string; password: string | null } | null>(null);
-  protected form = { fullName: '', email: '', password: '', roleIds: new Set<number>() };
+  protected form = { fullName: '', email: '', password: '', roleIds: new Set<number>(), sendWelcomeEmail: true };
 
 
   constructor() {
@@ -124,7 +128,7 @@ export class UsersPage {
   protected open(u: User) { this.router.navigate(['/admin/users', u.id]); }
 
   protected openCreate() {
-    this.form = { fullName: '', email: '', password: '', roleIds: new Set() };
+    this.form = { fullName: '', email: '', password: '', roleIds: new Set(), sendWelcomeEmail: true };
     this.created.set(null);
     this.createOpen.set(true);
   }
@@ -137,7 +141,7 @@ export class UsersPage {
 
   protected create() {
     this.busy.set(true);
-    this.api.createUser({ fullName: this.form.fullName, email: this.form.email, password: this.form.password || null, roleIds: [...this.form.roleIds] })
+    this.api.createUser({ fullName: this.form.fullName, email: this.form.email, password: this.form.password || null, roleIds: [...this.form.roleIds], sendWelcomeEmail: !this.form.password && this.form.sendWelcomeEmail })
       .subscribe({
         next: res => {
           this.busy.set(false);

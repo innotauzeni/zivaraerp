@@ -162,10 +162,11 @@ public class CurriculumService {
     public void deleteLesson(Long lessonId, String email) {
         Lesson lesson = findManagedLesson(lessonId, email);
         String video = lesson.getVideoKey();
+        String captions = lesson.getCaptionsKey();
         List<String> files = resourceRepository.fileKeysByLesson(lessonId);
         webhooks.publish(com.elearning.integration.webhook.WebhookEvent.LessonDeleted, lesson.getId(), null, com.elearning.integration.webhook.WebhookDocuments.deleted(lesson.getId(), lesson.getTitle()));
         lessonRepository.delete(lesson);
-        TransactionUtils.afterCommit(() -> { storageService.delete(video); files.forEach(storageService::delete); });
+        TransactionUtils.afterCommit(() -> { storageService.delete(video); storageService.delete(captions); files.forEach(storageService::delete); });
     }
 
     @Transactional
@@ -214,6 +215,33 @@ public class CurriculumService {
         LessonResponse out = toLesson(lesson, true);
         webhooks.publish(com.elearning.integration.webhook.WebhookEvent.LessonUpdated, out.id(), null, out);
         return out;
+    }
+
+    /** Uploads (or replaces) the WebVTT subtitles of a lesson video. */
+    @Transactional
+    public LessonResponse uploadCaptions(Long lessonId, String email, MultipartFile file) {
+        Lesson lesson = findManagedLesson(lessonId, email);
+        if (file == null || file.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is empty");
+        if (file.getSize() > 2 * 1024 * 1024) throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Subtitles must be 2 MB or smaller");
+        try {
+            String head = new String(file.getInputStream().readNBytes(16), java.nio.charset.StandardCharsets.UTF_8).replace("\uFEFF", "");
+            if (!head.startsWith("WEBVTT")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Subtitles must be a WebVTT file starting with WEBVTT");
+        } catch (java.io.IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the subtitles file");
+        }
+        String old = lesson.getCaptionsKey();
+        lesson.setCaptionsKey(storageService.store("lesson-captions", file, com.elearning.storage.FileKind.CAPTIONS));
+        TransactionUtils.afterCommit(() -> storageService.delete(old));
+        return toLesson(lesson, true);
+    }
+
+    @Transactional
+    public LessonResponse removeCaptions(Long lessonId, String email) {
+        Lesson lesson = findManagedLesson(lessonId, email);
+        String old = lesson.getCaptionsKey();
+        lesson.setCaptionsKey(null);
+        TransactionUtils.afterCommit(() -> storageService.delete(old));
+        return toLesson(lesson, true);
     }
 
     @Transactional
@@ -294,6 +322,7 @@ public class CurriculumService {
                 unlocked ? l.getContent() : null,
                 enrolled ? (p != null && p.isCompleted()) : null,
                 enrolled ? (p == null ? 0 : p.getPositionSeconds()) : null,
-                unlocked ? files : List.of(), assessmentId);
+                unlocked ? files : List.of(), assessmentId,
+                unlocked && l.getCaptionsKey() != null ? storageService.privateUrl(l.getCaptionsKey()) : null);
     }
 }

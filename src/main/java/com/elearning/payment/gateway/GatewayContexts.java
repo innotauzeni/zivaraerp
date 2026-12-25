@@ -20,11 +20,14 @@ public class GatewayContexts {
     private final PaymentProperties props;
     private final Map<PaymentGateway.Type, GatewayDriver> drivers = new LinkedHashMap<>();
     private final String brand;
+    private final com.elearning.settings.SiteSettingsService siteSettings;
     private final String callbackBase;
 
     public GatewayContexts(SecretBox secretBox, JsonMapper mapper, PaymentProperties props, List<GatewayDriver> drivers,
                            @Value("${app.brand-name:Zivara}") String brand,
-                           @Value("${app.payments.callback-base-url:}") String callbackBase) {
+                           @Value("${app.payments.callback-base-url:}") String callbackBase,
+                           com.elearning.settings.SiteSettingsService siteSettings) {
+        this.siteSettings = siteSettings;
         this.secretBox = secretBox;
         this.mapper = mapper;
         this.props = props;
@@ -42,11 +45,15 @@ public class GatewayContexts {
     }
 
     public GatewayDriver.Ctx ctx(PaymentGateway g) {
-        return new GatewayDriver.Ctx(g, secrets(g), config(g), props.returnUrl(), webhookUrl(g), props.currency(), brand);
+        String name = brand;
+        try { name = siteSettings.get().siteName(); } catch (RuntimeException ignored) { }
+        String returnUrl = props.returnUrl();
+        try { returnUrl = com.elearning.tenant.TenantUrls.frontend(returnUrl, siteSettings.get().publicUrl()); } catch (RuntimeException ignored) { }
+        return new GatewayDriver.Ctx(g, secrets(g), config(g), returnUrl, webhookUrl(g), props.currency(), name);
     }
 
     public String webhookUrl(PaymentGateway g) {
-        return callbackBase + "/payments/gateways/" + g.getCode() + "/webhook";
+        return com.elearning.tenant.TenantUrls.api(callbackBase + "/payments/gateways/" + g.getCode() + "/webhook");
     }
 
     public Map<String, String> secrets(PaymentGateway g) {

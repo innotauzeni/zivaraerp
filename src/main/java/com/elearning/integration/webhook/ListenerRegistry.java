@@ -25,16 +25,17 @@ public class ListenerRegistry {
     private record Snapshot(Set<String> global, Set<String> scoped, boolean all) {
     }
 
-    private volatile Snapshot snapshot = new Snapshot(Set.of(), Set.of(), false);
+    private static final Snapshot EMPTY = new Snapshot(Set.of(), Set.of(), false);
+    /** One snapshot per school (tenant code). */
+    private final java.util.Map<String, Snapshot> snapshots = new java.util.concurrent.ConcurrentHashMap<>();
 
     public boolean isListened(WebhookEvent event, Long companyId) {
-        Snapshot s = snapshot;
+        Snapshot s = snapshots.getOrDefault(com.elearning.tenant.TenantContext.code(), EMPTY);
         if (s.all || s.global.contains(event.name())) return true;
         return companyId != null && (s.scoped.contains(event.name() + "@" + companyId) || s.scoped.contains("*@" + companyId));
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    @Scheduled(fixedDelay = 120_000, initialDelay = 120_000)
+    /** Re-reads the current school's subscriptions (TenantJobs runs this for every school). */
     public void refresh() {
         try {
             Set<String> global = new HashSet<>(), scoped = new HashSet<>();
@@ -53,7 +54,7 @@ public class ListenerRegistry {
                 if (WebhookEvent.ALL.equals(ev)) all = true;
                 global.add(ev);
             }
-            snapshot = new Snapshot(Set.copyOf(global), Set.copyOf(scoped), all);
+            snapshots.put(com.elearning.tenant.TenantContext.code(), new Snapshot(Set.copyOf(global), Set.copyOf(scoped), all));
         } catch (RuntimeException e) {
             log.warn("Could not refresh integration listeners: {}", e.getMessage());
         }

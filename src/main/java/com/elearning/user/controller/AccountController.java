@@ -66,4 +66,17 @@ public class AccountController {
         return accountService.logins(accountService.user(auth.getName()).getId(),
                 PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
     }
+
+    public record Preferences(boolean emailNotifications) {
+    }
+
+    @GetMapping("/preferences")
+    public Preferences preferences(Authentication auth) {
+        return new Preferences(accountService.emailNotifications(auth.getName()));
+    }
+
+    @PutMapping("/preferences")
+    public Preferences updatePreferences(Authentication auth, @RequestBody Preferences p) {
+        return new Preferences(accountService.setEmailNotifications(auth.getName(), p.emailNotifications()));
+    }
 }

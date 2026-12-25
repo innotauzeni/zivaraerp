@@ -10,6 +10,7 @@ import { AvatarComponent } from '../../shared/account-ui';
 import { UI } from '../../shared/ui';
 import { environment } from '../../../environments/environment';
 import { LogoComponent } from '../../shared/logo.component';
+import { BrandingService } from '../../core/branding.service';
 
 /** Horizontally scrolling row of course cards with arrow buttons (Udemy-style shelf). */
 @Component({
@@ -70,7 +71,8 @@ export class LandingPage {
   protected cart = inject(CartStore);
   private router = inject(Router);
 
-  protected readonly brand = environment.brandName;
+  protected readonly brand = inject(BrandingService).name;
+  protected readonly b = inject(BrandingService).branding;
   protected readonly year = new Date().getFullYear();
   protected readonly home = signal<HomeData | null>(null);
   protected readonly menuOpen = signal(false);

@@ -13,7 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
     private final AuthService authService;
+    private final com.elearning.auth.service.PasswordResetService passwordResets;
     private final UserService userService;
 
     @PostMapping("/register")
@@ -59,5 +62,33 @@ public class AuthController {
     public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
         authService.logout(request.refreshToken());
         return ResponseEntity.noContent().build();
+    }
+
+    // ---------- forgot / reset password ----------
+
+    public record ForgotPasswordRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Email String email) {
+    }
+
+    public record ResetPasswordRequest(@jakarta.validation.constraints.NotBlank String token,
+                                       @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(min = 8, max = 72,
+                                               message = "Use at least 8 characters") String newPassword) {
+    }
+
+    /** Always answers the same, so it cannot be used to find out which emails have accounts. */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<java.util.Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
+        passwordResets.requestReset(request.email(), http.getRemoteAddr());
+        return ResponseEntity.ok(java.util.Map.of("message", "If an account exists for that email, a reset link is on its way."));
+    }
+
+    @GetMapping("/reset-password/check")
+    public com.elearning.auth.service.PasswordResetService.TokenInfo checkResetToken(@RequestParam String token) {
+        return passwordResets.check(token);
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<java.util.Map<String, String>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResets.reset(request.token(), request.newPassword());
+        return ResponseEntity.ok(java.util.Map.of("message", "Your password has been changed. You can sign in now."));
     }
 }

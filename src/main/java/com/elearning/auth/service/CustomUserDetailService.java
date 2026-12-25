@@ -34,7 +34,7 @@ public class CustomUserDetailService implements UserDetailsService {
         for (Role role : user.getRoles()) {
             authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName()));
             for (Permission permission : role.getPermissions()) {
-                if (permission.isActive()) {
+                if (permission.isActive() && com.elearning.tenant.TenantUrls.visible(permission.getName())) {
                     authorities.add(new SimpleGrantedAuthority(permission.getName()));
                 }
             }

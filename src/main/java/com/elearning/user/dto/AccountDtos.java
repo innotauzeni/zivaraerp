@@ -35,7 +35,8 @@ public final class AccountDtos {
             @NotBlank @Size(max = 100) String fullName,
             @NotBlank @Email @Size(max = 150) String email,
             @Size(min = 8, max = 72) String password,
-            Set<Long> roleIds
+            Set<Long> roleIds,
+            /** null/true = email a "set your password" link (only when no password was typed) */ Boolean sendWelcomeEmail
     ) {
     }
 

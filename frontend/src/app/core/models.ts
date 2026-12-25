@@ -69,6 +69,7 @@ export interface Lesson {
   durationSeconds: number; sortOrder: number; hasVideo: boolean; unlocked: boolean;
   videoUrl: string | null; content: string | null; completed: boolean | null; positionSeconds: number | null;
   resources: ResourceView[]; assessmentId: number | null;
+  captionsUrl?: string | null;
 }
 export interface CurriculumSection { id: number; title: string; sortOrder: number; lessonCount: number; durationSeconds: number; lessons: Lesson[]; }
 export interface Curriculum {

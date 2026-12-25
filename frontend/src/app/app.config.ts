@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/http.interceptors';
 import { AuthService } from './core/auth.service';
+import { BrandingService } from './core/branding.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -14,5 +15,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     // restore the session (if any) before the first route guard runs
     provideAppInitializer(() => firstValueFrom(inject(AuthService).restore())),
+    // white-label name, logo and colours
+    provideAppInitializer(() => firstValueFrom(inject(BrandingService).load())),
   ],
 };

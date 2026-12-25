@@ -160,6 +160,7 @@ public class MenuService {
     // ---------- helpers ----------
 
     private static boolean allowed(String accessName, Set<String> permissions) {
+        if (!com.elearning.tenant.TenantUrls.visible(accessName)) return false;
         return accessName == null || accessName.isBlank() || permissions.contains(accessName);
     }
 

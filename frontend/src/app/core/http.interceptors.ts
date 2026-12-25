@@ -11,6 +11,8 @@ const withToken = (req: HttpRequest<unknown>, token: string | null) =>
 
 /** Adds the bearer token; on 401 refreshes once and retries; otherwise toasts the error. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // Tells the API which school this is (the address in the browser), even behind proxies that rewrite the Host header.
+  if (!/^https?:/i.test(req.url)) req = req.clone({ setHeaders: { 'X-Tenant-Host': location.host } });
   const auth = inject(AuthService);
   const toast = inject(ToastService);
   const router = inject(Router);

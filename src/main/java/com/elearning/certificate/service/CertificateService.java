@@ -45,6 +45,7 @@ public class CertificateService {
     private final CourseRepository courseRepository;
     private final UserRepository userRepository;
     private final CertificatePdf pdf;
+    private final com.elearning.settings.SiteSettingsService siteSettings;
     private final com.elearning.notification.service.NotificationService notifications;
 
     @Value("${app.public-url:http://localhost:4300}")
@@ -144,7 +145,7 @@ public class CertificateService {
     }
 
     private String verifyUrl(String code) {
-        return publicUrl.replaceAll("/+$", "") + "/verify/" + code;
+        return siteSettings.get().link("/verify/" + code);
     }
 
     private String newCode() {

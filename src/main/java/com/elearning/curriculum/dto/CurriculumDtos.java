@@ -48,7 +48,9 @@ public final class CurriculumDtos {
             /** Downloadable files (only when unlocked). */
             List<com.elearning.resource.service.ResourceService.ResourceView> resources,
             /** For QUIZ lessons: the quiz to open. */
-            Long assessmentId
+            Long assessmentId,
+            /** WebVTT subtitles for the video (only when unlocked). */
+            String captionsUrl
     ) {
     }
 

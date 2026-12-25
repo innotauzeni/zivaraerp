@@ -6,6 +6,7 @@ import { ThemeService } from '../../core/theme.service';
 import { IconComponent } from '../../shared/icon.component';
 import { environment } from '../../../environments/environment';
 import { LogoComponent } from '../../shared/logo.component';
+import { BrandingService } from '../../core/branding.service';
 
 /** Sign in and sign up share one page (route data.mode). */
 @Component({
@@ -70,6 +71,7 @@ import { LogoComponent } from '../../shared/logo.component';
               </button>
             </div>
             @if (!isLogin()) { <span class="hint">At least 8 characters.</span> }
+            @if (isLogin()) { <a class="forgot small" routerLink="/forgot-password">Forgot password?</a> }
           </div>
 
           <button class="btn btn-primary btn-lg btn-block" type="submit" [disabled]="busy() || f.invalid">
@@ -85,6 +87,7 @@ import { LogoComponent } from '../../shared/logo.component';
     </div>
   `,
   styles: [`
+    .forgot { align-self: flex-end; margin-top: 2px; }
     .auth { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
     .hero { position: relative; overflow: hidden; padding: 40px 56px; color: #fff; background: var(--hero); display: flex; flex-direction: column; }
     .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; font-size: 1.15rem; z-index: 1; }
@@ -117,7 +120,7 @@ export class AuthPage {
 
   readonly mode = input<'login' | 'register'>('login');
   protected readonly isLogin = computed(() => this.mode() === 'login');
-  protected readonly brand = environment.brandName;
+  protected readonly brand = inject(BrandingService).name;
   protected readonly busy = signal(false);
   protected readonly showPw = signal(false);
   protected model = { fullName: '', email: '', password: '', accountType: 'STUDENT' as 'STUDENT' | 'INSTRUCTOR' };
