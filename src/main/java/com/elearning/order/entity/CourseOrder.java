@@ -41,6 +41,20 @@ public class CourseOrder extends BaseEntity {
     @Column(nullable = false, length = 20)
     private OrderKind kind = OrderKind.COURSES;
 
+    /** For COINS orders: the pack bought and how many coins (including bonus) it gives. */
+    @Column(name = "coin_pack_id")
+    private Long coinPackId;
+    @Column(name = "coins")
+    private Integer coins;
+
+    /** Bank, cash or mobile-money method chosen for a manually confirmed payment, and what was asked for in that currency. */
+    @Column(name = "manual_method_id")
+    private Long manualMethodId;
+    @Column(name = "pay_currency", length = 3)
+    private String payCurrency;
+    @Column(name = "pay_amount")
+    private java.math.BigDecimal payAmount;
+
     /** Buyer organisation for SEATS / SUBSCRIPTION orders. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organization_id")

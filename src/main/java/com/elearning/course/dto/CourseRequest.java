@@ -24,6 +24,8 @@ public record CourseRequest(
         @NotNull(message = "Category is required")
         Long categoryId,
         /** ECD to tertiary; optional. */
-        com.elearning.course.entity.EducationLevel educationLevel
+        com.elearning.course.entity.EducationLevel educationLevel,
+        /** ECD_A, ECD_B, GRADE_1 … GRADE_7, FORM_1 … FORM_6, TERTIARY, PROFESSIONAL; optional. */
+        String classLevel
 ) {
 }

@@ -53,7 +53,7 @@ public class CatalogHomeService {
     @Transactional(readOnly = true)
     public HomeResponse home() {
         PageRequest newestPage = PageRequest.of(0, ROW, Sort.by(Sort.Direction.DESC, "createdAt"));
-        List<CourseResponse> newest = courseService.toPage(courseRepository.search(CourseStatus.PUBLISHED, null, "", null, newestPage)).getContent();
+        List<CourseResponse> newest = courseService.toPage(courseRepository.search(CourseStatus.PUBLISHED, null, "", null, null, newestPage)).getContent();
 
         // popular = most enrollments; top up with newest when there is little activity yet
         List<Long> ids = enrollmentRepository.popularCourseIds(PageRequest.of(0, ROW));
@@ -68,7 +68,7 @@ public class CatalogHomeService {
 
         List<CategoryRow> rows = categoryRepository.findAllByOrderByNameAsc().stream()
                 .map(cat -> new CategoryRow(CategoryResponse.from(cat), courseService.toPage(
-                        courseRepository.search(CourseStatus.PUBLISHED, cat.getId(), "", null, newestPage)).getContent()))
+                        courseRepository.search(CourseStatus.PUBLISHED, cat.getId(), "", null, null, newestPage)).getContent()))
                 .filter(r -> !r.courses().isEmpty())
                 .sorted(Comparator.comparingInt((CategoryRow r) -> r.courses().size()).reversed())
                 .limit(6)

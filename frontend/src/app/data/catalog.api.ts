@@ -21,7 +21,7 @@ export class CatalogApi {
   deleteCategory(id: number) { return this.api.delete(`/categories/${id}`); }
 
   // courses
-  search(p: { q?: string; categoryId?: number | null; educationLevel?: string | null; page?: number; size?: number }) {
+  search(p: { q?: string; categoryId?: number | null; educationLevel?: string | null; classLevel?: string | null; page?: number; size?: number }) {
     return this.api.get<Page<Course>>('/courses', p);
   }
   adminCourses(p: { q?: string; status?: CourseStatus | null; page?: number; size?: number }) {

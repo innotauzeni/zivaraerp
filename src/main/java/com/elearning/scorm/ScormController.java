@@ -24,9 +24,21 @@ import jakarta.servlet.http.HttpServletResponse;
 @Tag(name = "SCORM", description = "SCORM 1.2 / 2004 packages: upload, launch, content and progress")
 public class ScormController {
     private final ScormService service;
+    private final ScormExportService exporter;
 
-    public ScormController(ScormService service) {
+    public ScormController(ScormService service, ScormExportService exporter) {
         this.service = service;
+        this.exporter = exporter;
+    }
+
+    /** Builds a SCORM 1.2 package of the whole course (for Moodle and other LMSs). */
+    @GetMapping("/courses/{courseId}/scorm-export")
+    public void export(@PathVariable Long courseId, Authentication auth, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "false") boolean videos,
+                       HttpServletResponse response) throws IOException {
+        String name = exporter.fileName(courseId, auth.getName());
+        response.setContentType("application/zip");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + name + "\"");
+        exporter.write(courseId, auth.getName(), videos, response.getOutputStream());
     }
 
     @PostMapping(value = "/lessons/{lessonId}/scorm", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

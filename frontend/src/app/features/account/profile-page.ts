@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal , computed } from '@angular/core';
+import { CLASS_GROUPS, CLASS_LEVELS } from '../../data/planning.api';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
@@ -92,7 +93,7 @@ type Tab = 'profile' | 'security' | 'activity';
                   <p class="faint small" style="margin:0">Where you are in your learning. Young learners (ECD and Grades 1–3) start in the colourful Kids zone.</p>
                   <select class="select" [ngModel]="stage()" (ngModelChange)="setStage($event)" aria-label="My stage">
                     <option [ngValue]="null">Not set</option>
-                    @for (l of stages; track l.id) { <option [ngValue]="l.id">{{ l.label }}</option> }
+                    @for (g of classGroups; track g) { <optgroup [label]="g">@for (c of classesIn(g); track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }</optgroup> }
                   </select>
                 </section>
                 <section class="card stack">
@@ -152,6 +153,8 @@ export class ProfilePage {
   protected readonly linkCode = signal<{ code: string; expiresAt: string } | null>(null);
   protected readonly isLearner = computed(() => this.auth.can('learning.view'));
   protected readonly stages = EDUCATION_LEVELS;
+  protected readonly classGroups = CLASS_GROUPS;
+  protected classesIn(g: string) { return CLASS_LEVELS.filter(c => c.group === g); }
   protected readonly stage = signal<string | null>(null);
   private flash = inject(FlashcardsApi);
 

@@ -88,7 +88,8 @@ public class KidsService {
     @Transactional
     public LearningProfile setProfile(String email, String level) {
         String v = level == null || level.isBlank() ? null : level.trim().toUpperCase(Locale.ROOT);
-        if (v != null && Arrays.stream(EducationLevel.values()).noneMatch(e -> e.name().equals(v))) {
+        if (v != null && Arrays.stream(EducationLevel.values()).noneMatch(e -> e.name().equals(v))
+                && Arrays.stream(com.elearning.course.entity.ClassLevel.values()).noneMatch(e -> e.name().equals(v))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown education level");
         }
         User u = user(email);
@@ -97,7 +98,8 @@ public class KidsService {
     }
 
     static boolean isKids(String level) {
-        return "ECD".equals(level) || "PRIMARY_LOWER".equals(level);
+        return level != null && (level.equals("ECD") || level.equals("PRIMARY_LOWER") || level.startsWith("ECD_")
+                || level.equals("GRADE_1") || level.equals("GRADE_2") || level.equals("GRADE_3"));
     }
 
     private User user(String email) {

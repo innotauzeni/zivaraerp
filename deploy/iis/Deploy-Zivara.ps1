@@ -54,6 +54,11 @@ Write-Host "  jar:  $($jar.Name)"; Write-Host "  java: $java"
 Step 'Enabling the ARR reverse proxy'
 & $appcmd set config -section:system.webServer/proxy /enabled:"True" /preserveHostHeader:"True" /timeout:"00:05:00" /commit:apphost | Out-Null
 
+Step 'Enabling WebSockets (live classes)'
+$ws = Get-WindowsOptionalFeature -Online -FeatureName IIS-WebSockets -ErrorAction SilentlyContinue
+if ($ws -and $ws.State -ne 'Enabled') { Enable-WindowsOptionalFeature -Online -FeatureName IIS-WebSockets -All -NoRestart | Out-Null; Write-Host '  IIS WebSocket Protocol installed' }
+elseif (-not $ws) { Write-Warning 'Could not check the IIS WebSocket feature; live classes need it (Windows features > IIS > Application Development > WebSocket Protocol).' }
+
 # ---------------------------------------------------------------- API
 Step "Installing the API in $ApiPath"
 if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue }

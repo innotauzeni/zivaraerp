@@ -25,7 +25,9 @@ public record CourseResponse(
         long ratingCount,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        com.elearning.course.entity.EducationLevel educationLevel
+        com.elearning.course.entity.EducationLevel educationLevel,
+        String classLevel,
+        boolean featured
 ) {
     public record InstructorSummary(Long id, String fullName) {
     }

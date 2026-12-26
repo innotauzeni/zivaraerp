@@ -77,6 +77,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/payments/gateways/*/pay", "/site/branding").permitAll()
                         // SCORM files: access is checked by the signed, short-lived token in the path
                         .requestMatchers(HttpMethod.GET, "/scorm/*/*/**").permitAll()
+                        // live-class WebSocket: access is checked by the signed ticket in the URL
+                        .requestMatchers(HttpMethod.GET, "/live/ws").permitAll()
+                        // tutor directory and requests are open to parents and learners without an account
+                        .requestMatchers(HttpMethod.GET, "/tutors", "/tutors/*", "/coins/currency").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/tutors/*/requests").permitAll()
                         // order matters: these must be matched before the public /courses/*
                         .requestMatchers(HttpMethod.GET, "/courses/mine", "/courses/admin").authenticated()
                         .requestMatchers(HttpMethod.GET,

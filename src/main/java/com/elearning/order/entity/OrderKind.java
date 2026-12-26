@@ -6,5 +6,7 @@ public enum OrderKind {
     /** An organisation buying course seats. */
     SEATS,
     /** An organisation buying a catalog subscription. */
-    SUBSCRIPTION
+    SUBSCRIPTION,
+    /** A pack of Zivara Coins. */
+    COINS
 }

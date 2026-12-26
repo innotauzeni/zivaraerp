@@ -30,6 +30,7 @@ public class OrderFulfillmentService {
     private final EnrollmentRepository enrollmentRepository;
     private final CartItemRepository cartRepository;
     private final com.elearning.enrollment.service.AccessGranter granter;
+    private final com.elearning.coins.CoinLedger coinLedger;
     private final com.elearning.organization.service.OrgSeatService seatService;
     private final com.elearning.organization.service.OrgSubscriptionService subscriptionService;
     private final com.elearning.coupon.repository.CouponRepository couponRepository;
@@ -84,6 +85,7 @@ public class OrderFulfillmentService {
                 if (i.getCourse() != null) seatService.addSeats(order.getOrganization(), i.getCourse(), i.getQuantity());
             });
             case SUBSCRIPTION -> subscriptionService.activate(order.getSubscription());
+            case COINS -> coinLedger.creditPurchase(order);
             default -> {
                 for (OrderItem item : order.getItems()) {
                     if (item.getCourse() == null) continue;

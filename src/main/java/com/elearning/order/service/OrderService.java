@@ -71,6 +71,11 @@ public class OrderService {
 
     /** Personal purchase: cart or "buy now". */
     @Transactional
+    /** The platform currency (prices of courses and coin packs). */
+    public String currency() {
+        return props.currency();
+    }
+
     public OrderResponse checkout(String email, CheckoutRequest request) {
         User buyer = userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User not found"));
         if (request.method() == PaymentMethod.INVOICE) {

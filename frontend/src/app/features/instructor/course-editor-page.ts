@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { CLASS_GROUPS, CLASS_LEVELS } from '../../data/planning.api';
+import { CoinsApi } from '../../data/coins.api';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Category, Course, CourseLevel, CourseRequest, Curriculum, CurriculumSection, Lesson, LessonRequest, Student } from '../../core/models';
@@ -47,8 +49,22 @@ export class CourseEditorPage {
   protected readonly busy = signal(false);
   protected readonly levels: CourseLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL_LEVELS'];
 
-  protected form: CourseRequest = { title: '', description: '', price: 0, level: 'ALL_LEVELS', categoryId: null, educationLevel: null };
+  protected form: CourseRequest = { title: '', description: '', price: 0, level: 'ALL_LEVELS', categoryId: null, educationLevel: null, classLevel: null };
   protected readonly educationLevels = EDUCATION_LEVELS;
+  protected readonly classGroups = CLASS_GROUPS;
+  protected classesIn(g: string) { return CLASS_LEVELS.filter(c => c.group === g); }
+  private coinsApi = inject(CoinsApi);
+
+  protected exportScorm(c: Course) {
+    const videos = confirm('Include the lesson videos in the package?\n\nOK = include videos (bigger file)\nCancel = notes and quizzes only');
+    this.api.download(`/courses/${c.id}/scorm-export?videos=${videos}`, `${c.slug}-scorm12.zip`);
+  }
+
+  protected featureCourse(c: Course) {
+    const days = Number(prompt('Feature this course at the top of the catalogue for how many days? (paid with coins)', '7'));
+    if (!(days > 0)) return;
+    this.coinsApi.feature(c.id, days).subscribe(r => this.toast.success(`Featured until ${new Date(r.featuredUntil).toLocaleDateString()} (${r.coins} coins)`));
+  }
 
   // lesson modal state
   protected readonly lessonModal = signal<{ sectionId: number; lesson: Lesson | null } | null>(null);
@@ -63,7 +79,7 @@ export class CourseEditorPage {
       if (!id) return;
       this.catalog.course(+id).subscribe(c => {
         this.course.set(c);
-        this.form = { title: c.title, description: c.description, price: c.price, level: c.level, categoryId: c.category.id, educationLevel: c.educationLevel ?? null };
+        this.form = { title: c.title, description: c.description, price: c.price, level: c.level, categoryId: c.category.id, educationLevel: c.educationLevel ?? null, classLevel: c.classLevel ?? null };
       });
       this.loadCurriculum(+id);
     });

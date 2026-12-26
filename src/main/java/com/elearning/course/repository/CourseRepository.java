@@ -51,19 +51,23 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             where c.status = :status
               and (:categoryId is null or c.category.id = :categoryId)
               and (:educationLevel is null or c.educationLevel = :educationLevel)
+              and (:classLevel is null or c.classLevel = :classLevel)
               and lower(c.title) like lower(concat('%', :q, '%'))
+            order by case when c.featuredUntil > CURRENT_TIMESTAMP then 0 else 1 end, c.createdAt desc
             """,
             countQuery = """
             select count(c) from Course c
             where c.status = :status
               and (:categoryId is null or c.category.id = :categoryId)
               and (:educationLevel is null or c.educationLevel = :educationLevel)
+              and (:classLevel is null or c.classLevel = :classLevel)
               and lower(c.title) like lower(concat('%', :q, '%'))
             """)
     Page<Course> search(@Param("status") CourseStatus status,
                         @Param("categoryId") Long categoryId,
                         @Param("q") String q,
                         @Param("educationLevel") com.elearning.course.entity.EducationLevel educationLevel,
+                        @Param("classLevel") String classLevel,
                         Pageable pageable);
 
     @Query(value = """

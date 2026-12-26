@@ -41,6 +41,14 @@ public class Course extends BaseEntity {
     @jakarta.persistence.Column(name = "education_level", length = 30)
     private EducationLevel educationLevel;
 
+    /** ECD_A … GRADE_7 … FORM_6 (see ClassLevel). */
+    @jakarta.persistence.Column(name = "class_level", length = 20)
+    private String classLevel;
+
+    /** Shown first in the catalogue until this time (paid for with coins). */
+    @jakarta.persistence.Column(name = "featured_until")
+    private java.time.LocalDateTime featuredUntil;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private CourseStatus status = CourseStatus.DRAFT;

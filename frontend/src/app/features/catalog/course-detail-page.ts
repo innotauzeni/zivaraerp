@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { CoinsApi } from '../../data/coins.api';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
@@ -71,6 +72,10 @@ import { CourseReviewsComponent } from './course-reviews.component';
             } @else {
               <button class="btn btn-primary btn-lg btn-block" (click)="buyNow()" [disabled]="busy()"><app-icon name="zap" /> Buy now</button>
               <button class="btn btn-outline btn-block" (click)="addToCart()" [disabled]="busy()"><app-icon name="shopping-cart" /> Add to cart</button>
+              @if (coinRate()) { <button class="btn btn-ghost btn-block" (click)="buyWithCoins()" [disabled]="busy()">🪙 Buy with {{ coinPrice() }} coins</button> }
+            }
+            @if (auth.isLoggedIn() && coinRate() && c.instructor.id !== auth.user()?.id) {
+              <button class="btn btn-ghost btn-sm btn-block" type="button" (click)="tip()">🪙 Tip {{ c.instructor.fullName.split(' ')[0] }}</button>
             }
             <ul class="list-reset perks">
               <li><app-icon name="infinity" [size]="16" /> Lifetime access</li>
@@ -120,6 +125,9 @@ export class CourseDetailPage {
 
   readonly id = input.required<string>();
   protected readonly course = signal<Course | null>(null);
+  private coins = inject(CoinsApi);
+  protected readonly coinRate = signal(0);
+  protected readonly coinPrice = computed(() => Math.ceil((this.course()?.price ?? 0) * this.coinRate()));
   protected readonly curriculum = signal<Curriculum | null>(null);
   protected readonly preview = signal<Lesson | null>(null);
   protected readonly busy = signal(false);
@@ -133,6 +141,7 @@ export class CourseDetailPage {
   });
 
   constructor() {
+    this.coins.packs().subscribe({ next: p => this.coinRate.set(p.settings.enabled ? p.settings.coinsPerUnit : 0), error: () => {} });
     effect(() => {
       const id = Number(this.id());
       forkJoin([this.catalog.course(id), this.catalog.curriculum(id)]).subscribe(([c, cur]) => {
@@ -143,6 +152,25 @@ export class CourseDetailPage {
         }
       });
     });
+  }
+
+  protected buyWithCoins() {
+    const c = this.course();
+    if (!c || !confirm(`Buy "${c.title}" for ${this.coinPrice()} coins?`)) return;
+    this.busy.set(true);
+    this.coins.buyCourse(c.id).subscribe({
+      next: r => { this.busy.set(false); this.toast.success(`Enrolled! ${r.balance} coins left`); void this.router.navigate(['/learn', c.id]); },
+      error: e => { this.busy.set(false); if (e?.status === 402) void this.router.navigate(['/wallet']); },
+    });
+  }
+
+  protected tip() {
+    const c = this.course();
+    if (!c) return;
+    const v = prompt(`How many coins would you like to send ${c.instructor.fullName}?`, '50');
+    const n = Number(v);
+    if (!v || !(n > 0)) return;
+    this.coins.tip(c.instructor.id, n, 'Thank you for ' + c.title).subscribe(r => this.toast.success(`Sent! ${r.balance} coins left`));
   }
 
   protected enroll() {

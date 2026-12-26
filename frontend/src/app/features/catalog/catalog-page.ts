@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { CLASS_GROUPS, CLASS_LEVELS } from '../../data/planning.api';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -39,6 +40,10 @@ import { UI } from '../../shared/ui';
         <span class="small muted">Stage:</span>
         <button class="chip" [class.active]="stage() === null" (click)="pickStage(null)">All stages</button>
         @for (s of stages; track s.id) { <button class="chip" [class.active]="stage() === s.id" (click)="pickStage(s.id)">{{ s.short }}</button> }
+        <select class="select classpick" [ngModel]="klass()" (ngModelChange)="pickClass($event)" aria-label="Class">
+          <option [ngValue]="null">Any class</option>
+          @for (g of classGroups; track g) { <optgroup [label]="g">@for (c of classesIn(g); track c.id) { <option [ngValue]="c.id">{{ c.label }}</option> }</optgroup> }
+        </select>
       </div>
 
       @if (loading() && !courses().length) {
@@ -61,6 +66,7 @@ import { UI } from '../../shared/ui';
   `,
   styles: [`
     .stages { margin-top: 8px; gap: 6px; }
+    .classpick { width: auto; height: 34px; padding: 0 8px; border-radius: 999px; }
     .hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 24px; padding: 36px 40px;
       border-radius: var(--radius-lg); color: #fff; background: var(--hero); box-shadow: var(--shadow); }
     .hero-text { flex: 1; display: flex; flex-direction: column; gap: 10px; max-width: 620px; }
@@ -82,6 +88,10 @@ export class CatalogPage {
   protected readonly categoryId = signal<number | null>(null);
   protected readonly stage = signal<string | null>(null);
   protected readonly stages = EDUCATION_LEVELS;
+  protected readonly klass = signal<string | null>(null);
+  protected readonly classGroups = CLASS_GROUPS;
+  protected classesIn(g: string) { return CLASS_LEVELS.filter(c => c.group === g); }
+  protected pickClass(id: string | null) { this.klass.set(id); this.load(true); }
   protected readonly page = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly total = signal(0);
@@ -119,7 +129,7 @@ export class CatalogPage {
   private load(reset: boolean) {
     if (reset) this.page.set(0);
     this.loading.set(true);
-    this.catalog.search({ q: this.q(), categoryId: this.categoryId(), educationLevel: this.stage(), page: this.page(), size: 12 }).subscribe({
+    this.catalog.search({ q: this.q(), categoryId: this.categoryId(), educationLevel: this.stage(), classLevel: this.klass(), page: this.page(), size: 12 }).subscribe({
       next: res => {
         this.courses.update(list => (reset ? res.content : [...list, ...res.content]));
         this.totalPages.set(res.totalPages);

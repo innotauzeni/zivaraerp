@@ -26,9 +26,10 @@ public class CourseController {
     public Page<CourseResponse> search(@RequestParam(required = false) Long categoryId,
                                        @RequestParam(required = false) String q,
                                        @RequestParam(required = false) com.elearning.course.entity.EducationLevel educationLevel,
+                                       @RequestParam(required = false) String classLevel,
                                        @RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "12") int size) {
-        return courseService.searchPublished(categoryId, q, educationLevel, pageable(page, size));
+        return courseService.searchPublished(categoryId, q, educationLevel, classLevel, pageable(page, size));
     }
 
     @GetMapping("/admin")
