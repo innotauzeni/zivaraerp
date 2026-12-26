@@ -76,6 +76,10 @@ public enum WebhookEvent {
     QuestionAsked("Community", "QUESTION", "A learner asks a question in a course's Q&A.", QuestionSummary.class),
     QuestionAnswered("Community", "ANSWER", "Someone answers a Q&A question.", AnswerDocument.class),
     ReelPosted("Community", "REEL", "A short learning video (reel) is posted.", ReelResponse.class),
+    // assignments
+    AssignmentPublished("Assignments", "ASSIGNMENT", "A teacher publishes an assignment to a course.", com.elearning.assignment.AssignmentService.AssignmentView.class),
+    AssignmentSubmitted("Assignments", "SUBMISSION", "A learner hands in (or re-submits) an assignment.", com.elearning.assignment.AssignmentService.SubmissionView.class),
+    AssignmentGraded("Assignments", "SUBMISSION", "A teacher marks a submission. Includes points and feedback.", com.elearning.assignment.AssignmentService.SubmissionView.class),
     // system
     Ping("System", "PING", "Test event sent from the \"Send test\" button. Never fired by real activity.", PingDocument.class);
 

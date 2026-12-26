@@ -21,12 +21,14 @@ import java.util.*;
 public class NotificationMailer {
     private static final Set<NotificationType> EMAILED = EnumSet.of(NotificationType.ANNOUNCEMENT, NotificationType.ANSWER,
             NotificationType.CERTIFICATE, NotificationType.INVITATION, NotificationType.ORDER, NotificationType.PAYOUT,
-            NotificationType.REVIEW_REPLY, NotificationType.QUESTION);
+            NotificationType.REVIEW_REPLY, NotificationType.QUESTION,
+            NotificationType.ASSIGNMENT, NotificationType.GRADE);
     private static final Map<NotificationType, String> BUTTONS = Map.of(
             NotificationType.ANNOUNCEMENT, "Read the announcement", NotificationType.ANSWER, "See the answer",
             NotificationType.CERTIFICATE, "View my certificate", NotificationType.INVITATION, "View invitation",
             NotificationType.ORDER, "View my order", NotificationType.PAYOUT, "View earnings",
-            NotificationType.REVIEW_REPLY, "See the reply", NotificationType.QUESTION, "Answer the question");
+            NotificationType.REVIEW_REPLY, "See the reply", NotificationType.QUESTION, "Answer the question",
+            NotificationType.ASSIGNMENT, "Open the assignment", NotificationType.GRADE, "See the mark");
 
     private final MailService mail;
     private final SiteSettingsService settings;

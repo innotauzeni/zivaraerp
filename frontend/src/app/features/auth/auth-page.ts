@@ -47,6 +47,9 @@ import { BrandingService } from '../../core/branding.service';
               <button type="button" class="tab" [class.active]="model.accountType === 'INSTRUCTOR'" (click)="model.accountType = 'INSTRUCTOR'">
                 <app-icon name="presentation" [size]="16" /> I want to teach
               </button>
+              <button type="button" class="tab" [class.active]="model.accountType === 'PARENT'" (click)="model.accountType = 'PARENT'">
+                <app-icon name="users" [size]="16" /> I'm a parent
+              </button>
             </div>
             <div class="field">
               <label for="name">Full name</label>
@@ -123,7 +126,7 @@ export class AuthPage {
   protected readonly brand = inject(BrandingService).name;
   protected readonly busy = signal(false);
   protected readonly showPw = signal(false);
-  protected model = { fullName: '', email: '', password: '', accountType: 'STUDENT' as 'STUDENT' | 'INSTRUCTOR' };
+  protected model = { fullName: '', email: '', password: '', accountType: 'STUDENT' as 'STUDENT' | 'INSTRUCTOR' | 'PARENT' };
 
   protected submit() {
     this.busy.set(true);
@@ -133,7 +136,8 @@ export class AuthPage {
     done$.subscribe({
       next: () => {
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        this.router.navigateByUrl(returnUrl || '/dashboard');
+        const parentOnly = this.auth.can('children.view') && !this.auth.can('learning.view');
+        this.router.navigateByUrl(returnUrl || (parentOnly ? '/parent/children' : '/dashboard'));
       },
       error: () => this.busy.set(false),
     });

@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal , computed } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { LoginEvent, Profile, Session } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { AssignmentsApi, Person } from '../../data/assignments.api';
 import { AccountApi } from '../../data/account.api';
 import { AvatarComponent, LoginHistoryComponent, SessionListComponent } from '../../shared/account-ui';
 import { UI } from '../../shared/ui';
@@ -84,6 +85,21 @@ type Tab = 'profile' | 'security' | 'activity';
                 </label>
               </section>
 
+              @if (isLearner()) {
+                <section class="card stack">
+                  <h2>Parents & guardians</h2>
+                  <p class="faint small" style="margin:0">Let a parent follow your courses, progress and marks (they cannot change anything). Create a code and give it to them — they enter it under <em>My children</em> after signing up with a parent account.</p>
+                  @if (linkCode(); as c) {
+                    <div class="pcode"><strong>{{ c.code.slice(0, 4) }}-{{ c.code.slice(4) }}</strong><span class="faint small">valid until {{ c.expiresAt.slice(0, 10) }} · one use</span></div>
+                  }
+                  <div><button class="btn btn-outline btn-sm" type="button" (click)="newParentCode()"><app-icon name="user-plus" [size]="15" /> {{ linkCode() ? 'New code' : 'Create a link code' }}</button></div>
+                  @for (pa of parents(); track pa.id) {
+                    <div class="row" style="gap:8px"><app-icon name="users" [size]="15" /><span style="flex:1">{{ pa.name }} <span class="faint small">· {{ pa.email }}</span></span>
+                      <button class="btn btn-ghost btn-sm" type="button" (click)="removeParent(pa.id, pa.name)">Remove</button></div>
+                  }
+                </section>
+              }
+
               <section class="card stack">
                 <div class="card-head" style="margin:0"><h2>Signed-in devices</h2>
                   <button class="btn btn-danger btn-sm" (click)="signOutAll()" [disabled]="!sessions().length">Sign out everywhere</button></div>
@@ -104,6 +120,8 @@ type Tab = 'profile' | 'security' | 'activity';
     }
   `,
   styles: [`
+    .pcode { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--primary-soft); align-self: flex-start; }
+    .pcode strong { font-size: 1.4rem; letter-spacing: .14em; color: var(--primary); }
     .pref { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
     .pref input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--primary); }
     .cover { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; background:
@@ -120,6 +138,10 @@ export class ProfilePage {
   private auth = inject(AuthService);
   private toast = inject(ToastService);
   private http = inject(ApiService);
+  private assignmentsApi = inject(AssignmentsApi);
+  protected readonly parents = signal<Person[]>([]);
+  protected readonly linkCode = signal<{ code: string; expiresAt: string } | null>(null);
+  protected readonly isLearner = computed(() => this.auth.can('learning.view'));
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly tab = signal<Tab>('profile');
@@ -135,7 +157,14 @@ export class ProfilePage {
 
   constructor() {
     this.api.profile().subscribe(p => this.show(p));
+    if (this.auth.can('learning.view')) this.assignmentsApi.myParents().subscribe(l => this.parents.set(l));
     this.http.get<{ emailNotifications: boolean }>('/account/preferences', undefined, true).subscribe({ next: r => this.emailNotifications.set(r.emailNotifications), error: () => {} });
+  }
+
+  protected newParentCode() { this.assignmentsApi.parentCode().subscribe(c => this.linkCode.set(c)); }
+  protected removeParent(id: number, name: string) {
+    if (!confirm(`Stop ${name} from following your progress?`)) return;
+    this.assignmentsApi.removeParent(id).subscribe(() => { this.parents.set(this.parents().filter(p => p.id !== id)); this.toast.success('Removed'); });
   }
 
   protected toggleEmails(on: boolean) {

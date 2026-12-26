@@ -34,6 +34,10 @@ export const routes: Routes = [
       { path: 'wishlist', ...p('learning.view'), loadComponent: () => import('./features/catalog/wishlist-page').then(m => m.WishlistPage) },
       { path: 'instructor/studio', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/studio/studio-page').then(m => m.StudioPage) },
       { path: 'instructor/questions', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/instructor/questions-page').then(m => m.QuestionsPage) },
+      { path: 'assignments', ...p('learning.view'), loadComponent: () => import('./features/learning/assignments-page').then(m => m.AssignmentsPage) },
+      { path: 'grades', ...p('learning.view'), loadComponent: () => import('./features/learning/grades-page').then(m => m.GradesPage) },
+      { path: 'instructor/assignments', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/instructor/assignments-page').then(m => m.InstructorAssignmentsPage) },
+      { path: 'parent/children', ...p('children.view'), loadComponent: () => import('./features/parent/children-page').then(m => m.ChildrenPage) },
       { path: 'profile', canActivate: [authGuard], loadComponent: () => import('./features/account/profile-page').then(m => m.ProfilePage) },
 
       // public catalog

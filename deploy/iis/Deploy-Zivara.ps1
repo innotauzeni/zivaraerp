@@ -58,7 +58,14 @@ Step 'Enabling the ARR reverse proxy'
 Step "Installing the API in $ApiPath"
 if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue }
 $running = Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -like '*zivara-api.jar*' }
-foreach ($r in $running) { Stop-Process -Id $r.ProcessId -Force; Start-Sleep -Seconds 2 }
+foreach ($r in $running) { Stop-Process -Id $r.ProcessId -Force -ErrorAction SilentlyContinue }
+# wait until the old task instance has really ended; otherwise Windows ignores the new start (one instance at a time)
+for ($i = 0; $i -lt 20; $i++) {
+    $t = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+    $alive = Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -like '*zivara-api.jar*' }
+    if ((-not $t -or $t.State -ne 'Running') -and -not $alive) { break }
+    Start-Sleep -Seconds 1
+}
 New-Item -ItemType Directory -Force $ApiPath, (Join-Path $ApiPath 'logs') | Out-Null
 Copy-Item $jar.FullName (Join-Path $ApiPath 'zivara-api.jar') -Force
 Copy-Item (Join-Path $PSScriptRoot 'start-api.ps1') $ApiPath -Force
@@ -116,14 +123,23 @@ if ((& $appcmd list site /name:$SiteName) -match $SiteName) {
 & $appcmd start site /site.name:$SiteName 2>$null | Out-Null
 
 # ---------------------------------------------------------------- health check
-Step 'Waiting for the API to start (up to 2 minutes)'
+Step 'Waiting for the API to start (usually 30-60 seconds, up to 3 minutes)'
 $ok = $false
-for ($i = 0; $i -lt 60; $i++) {
+$started = Get-Date
+for ($i = 0; $i -lt 90; $i++) {
     try {
         $r = Invoke-WebRequest "$siteUrl/api/categories" -UseBasicParsing -TimeoutSec 5
         if ($r.StatusCode -eq 200) { $ok = $true; break }
     } catch { Start-Sleep -Seconds 2 }
+    $secs = [int]((Get-Date) - $started).TotalSeconds
+    Write-Host -NoNewline "`r  $secs s..."
+    # the task was not started (or the API stopped): start it again
+    if ($i -in 10, 30, 50) {
+        $alive = Get-CimInstance Win32_Process -Filter "Name='java.exe'" | Where-Object { $_.CommandLine -like '*zivara-api.jar*' }
+        if (-not $alive) { Write-Host "`n  API process not running - starting the task again"; Start-ScheduledTask -TaskName $taskName }
+    }
 }
+Write-Host ""
 if ($ok) {
     Write-Host "`nZivara is live: $siteUrl" -ForegroundColor Green
     Write-Host "API docs:        $siteUrl/swagger-ui/index.html"

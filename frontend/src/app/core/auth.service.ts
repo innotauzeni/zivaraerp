@@ -43,7 +43,7 @@ export class AuthService {
     );
   }
 
-  register(body: { fullName: string; email: string; password: string; accountType: 'STUDENT' | 'INSTRUCTOR' }): Observable<Me> {
+  register(body: { fullName: string; email: string; password: string; accountType: 'STUDENT' | 'INSTRUCTOR' | 'PARENT' }): Observable<Me> {
     return this.http.post(`${API}/auth/register`, body).pipe(switchMap(() => this.login(body.email, body.password)));
   }
 

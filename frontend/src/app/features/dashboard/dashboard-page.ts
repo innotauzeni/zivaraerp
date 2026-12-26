@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { storage } from '../../core/storage';
 import { UI } from '../../shared/ui';
@@ -59,6 +60,10 @@ export class DashboardPage {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   });
+
+  constructor() {
+    if (!this.views().length && this.auth.can('children.view')) void inject(Router).navigateByUrl('/parent/children', { replaceUrl: true });
+  }
 
   protected select(v: View) {
     this.chosen.set(v);

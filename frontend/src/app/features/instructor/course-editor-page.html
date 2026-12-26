@@ -3,6 +3,7 @@
     @if (course(); as c) {
       <span class="badge" [class]="'badge ' + (c.status | tone)">{{ c.status }}</span>
       <a class="btn btn-outline" [routerLink]="['/courses', c.id]"><app-icon name="eye" /> View</a>
+      <a class="btn btn-outline" [routerLink]="['/instructor/assignments']" [queryParams]="{ course: c.id }"><app-icon name="clipboard-list" /> Assignments & grades</a>
       <button class="btn" [class.btn-primary]="c.status !== 'PUBLISHED'" [class.btn-outline]="c.status === 'PUBLISHED'" (click)="togglePublish()">
         <app-icon [name]="c.status === 'PUBLISHED' ? 'eye-off' : 'rocket'" /> {{ c.status === 'PUBLISHED' ? 'Unpublish' : 'Publish' }}
       </button>
