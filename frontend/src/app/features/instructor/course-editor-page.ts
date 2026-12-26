@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Category, Course, CourseLevel, CourseRequest, Curriculum, CurriculumSection, Lesson, LessonRequest, Student } from '../../core/models';
+import { EDUCATION_LEVELS } from '../../data/flashcards.api';
+import { ApiService } from '../../core/api.service';
 import { ToastService } from '../../core/toast.service';
 import { CatalogApi } from '../../data/catalog.api';
 import { LearningApi } from '../../data/learning.api';
@@ -26,6 +28,7 @@ export class CourseEditorPage {
   private catalog = inject(CatalogApi);
   private learning = inject(LearningApi);
   private toast = inject(ToastService);
+  private api = inject(ApiService);
   private router = inject(Router);
   private content = inject(ContentApi);
 
@@ -44,7 +47,8 @@ export class CourseEditorPage {
   protected readonly busy = signal(false);
   protected readonly levels: CourseLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL_LEVELS'];
 
-  protected form: CourseRequest = { title: '', description: '', price: 0, level: 'ALL_LEVELS', categoryId: null };
+  protected form: CourseRequest = { title: '', description: '', price: 0, level: 'ALL_LEVELS', categoryId: null, educationLevel: null };
+  protected readonly educationLevels = EDUCATION_LEVELS;
 
   // lesson modal state
   protected readonly lessonModal = signal<{ sectionId: number; lesson: Lesson | null } | null>(null);
@@ -59,7 +63,7 @@ export class CourseEditorPage {
       if (!id) return;
       this.catalog.course(+id).subscribe(c => {
         this.course.set(c);
-        this.form = { title: c.title, description: c.description, price: c.price, level: c.level, categoryId: c.category.id };
+        this.form = { title: c.title, description: c.description, price: c.price, level: c.level, categoryId: c.category.id, educationLevel: c.educationLevel ?? null };
       });
       this.loadCurriculum(+id);
     });
@@ -192,6 +196,18 @@ export class CourseEditorPage {
         next: () => { this.uploading.set(null); this.toast.success('Video uploaded'); this.loadCurriculum(); },
         error: () => this.uploading.set(null),
       });
+    });
+    input.value = '';
+  }
+
+  protected uploadScorm(l: Lesson, e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploading.set(l.id);
+    this.api.upload<{ version: string; title: string | null; fileCount: number }>(`/lessons/${l.id}/scorm`, file).subscribe({
+      next: p => { this.uploading.set(null); this.toast.success(`SCORM ${p.version} package added${p.title ? ': ' + p.title : ''} (${p.fileCount} files)`); this.loadCurriculum(); },
+      error: () => this.uploading.set(null),
     });
     input.value = '';
   }

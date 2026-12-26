@@ -46,9 +46,9 @@ public class CourseService {
     private final StorageService storageService;
 
     @Transactional(readOnly = true)
-    public Page<CourseResponse> searchPublished(Long categoryId, String q, Pageable pageable) {
+    public Page<CourseResponse> searchPublished(Long categoryId, String q, com.elearning.course.entity.EducationLevel educationLevel, Pageable pageable) {
         String term = q == null ? "" : q.trim();
-        return toPage(courseRepository.search(CourseStatus.PUBLISHED, categoryId, term, pageable));
+        return toPage(courseRepository.search(CourseStatus.PUBLISHED, categoryId, term, educationLevel, pageable));
     }
 
     /** Admin view: every course in any status. */
@@ -177,6 +177,7 @@ public class CourseService {
         course.setPrice(request.price());
         course.setLevel(request.level() == null ? CourseLevel.ALL_LEVELS : request.level());
         course.setCategory(categoryService.find(request.categoryId()));
+        course.setEducationLevel(request.educationLevel());
     }
 
     private User currentUser(String email) {
@@ -225,6 +226,6 @@ public class CourseService {
                 c.getLevel(), c.getStatus(), storageService.publicUrl(c.getThumbnailKey()),
                 CategoryResponse.from(c.getCategory()),
                 new CourseResponse.InstructorSummary(c.getInstructor().getId(), c.getInstructor().getFullName()),
-                students, avg, ratingCount, c.getCreatedAt(), c.getUpdatedAt());
+                students, avg, ratingCount, c.getCreatedAt(), c.getUpdatedAt(), c.getEducationLevel());
     }
 }

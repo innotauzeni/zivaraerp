@@ -17,6 +17,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u from User u where u.email = :email")
     Optional<User> findWithAuthoritiesByEmail(@Param("email") String email);
 
+    @EntityGraph(attributePaths = {"roles", "roles.permissions"})
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findWithAuthoritiesById(@Param("id") Long id);
+
     String SEARCH_WHERE = """
              where (:q is null or lower(u.fullName) like :q or lower(u.email) like :q)
                and (:status is null or u.status = :status)
@@ -42,4 +46,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<Object[]> countByRole();
 
     long countByCreatedAtAfter(java.time.LocalDateTime since);
+
+    @org.springframework.data.jpa.repository.Query("select count(distinct u) from User u join u.roles r where r.name = :role and u.status = com.elearning.user.entity.AccountStatus.ACTIVE")
+    long countByRoleName(@org.springframework.data.repository.query.Param("role") String role);
 }

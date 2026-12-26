@@ -36,6 +36,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String email = jwtService.extractUsername(token);
             if (email!=null&& SecurityContextHolder.getContext().getAuthentication()==null){
                 UserDetails userDetails = userDetailService.loadUserByUsername(email);
+                String actor = jwtService.impersonator(token);
+                if (actor != null && blockedWhileActingAs(request)) {
+                    response.setStatus(403);
+                    response.setContentType("application/json");
+                    response.getWriter().write("{\"status\":403,\"message\":\"Not allowed while signed in as someone else (password and sign-in settings stay private).\"}");
+                    return;
+                }
+                if (actor != null) request.setAttribute("impersonator", actor);
                 if (jwtService.isTokenValid(token,userDetails.getUsername())&& userDetails.isEnabled()){
                     UsernamePasswordAuthenticationToken authentication= new UsernamePasswordAuthenticationToken(
                             userDetails,
@@ -52,5 +60,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request,response);
+    }
+
+    /** Password, sessions and impersonating further are off-limits when acting as someone else. */
+    private static boolean blockedWhileActingAs(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String m = request.getMethod();
+        if (path.startsWith("/account/password") || path.startsWith("/account/sessions")) return !"GET".equals(m);
+        return path.startsWith("/admin/impersonate") || path.contains("/impersonate") || path.startsWith("/me/parent-code");
     }
 }

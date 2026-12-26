@@ -61,6 +61,10 @@ public class User extends BaseEntity {
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
 
+    /** Learner's stage (ECD … TERTIARY); young learners get the Kids zone first. */
+    @jakarta.persistence.Column(name = "education_level", length = 30)
+    private String educationLevel;
+
     public boolean hasRole(String roleName) {
         return roles.stream().anyMatch(r -> r.getName().equals(roleName));
     }

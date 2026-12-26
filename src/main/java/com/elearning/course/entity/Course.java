@@ -37,6 +37,10 @@ public class Course extends BaseEntity {
     @Column(nullable = false, length = 20)
     private CourseLevel level = CourseLevel.ALL_LEVELS;
 
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @jakarta.persistence.Column(name = "education_level", length = 30)
+    private EducationLevel educationLevel;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private CourseStatus status = CourseStatus.DRAFT;

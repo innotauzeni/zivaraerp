@@ -24,7 +24,8 @@ public record CourseResponse(
         Double rating,
         long ratingCount,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        com.elearning.course.entity.EducationLevel educationLevel
 ) {
     public record InstructorSummary(Long id, String fullName) {
     }

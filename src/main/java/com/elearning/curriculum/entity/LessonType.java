@@ -4,5 +4,9 @@ public enum LessonType {
     VIDEO,
     ARTICLE,
     /** Multiple-choice quiz (an Assessment of type QUIZ is attached). */
-    QUIZ
+    QUIZ,
+    /** A SCORM 1.2 or 2004 package (uploaded zip), played in the course player. */
+    SCORM,
+    /** An external tool shown inside the lesson: H5P, YouTube, Google Slides/Forms, PhET, GeoGebra … (content = https URL). */
+    EMBED
 }

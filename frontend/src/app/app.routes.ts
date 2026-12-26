@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'register', canActivate: [guestGuard], loadComponent: () => import('./features/auth/auth-page').then(m => m.AuthPage), data: { mode: 'register' } },
   { path: 'forgot-password', loadComponent: () => import('./features/auth/password-reset-page').then(m => m.PasswordResetPage), data: { mode: 'forgot' } },
   { path: 'reset-password', loadComponent: () => import('./features/auth/password-reset-page').then(m => m.PasswordResetPage), data: { mode: 'reset' } },
+  { path: 'acting-as', loadComponent: () => import('./features/auth/acting-as-page').then(m => m.ActingAsPage) },
   { path: 'verify/:code', loadComponent: () => import('./features/learning/certificates-page').then(m => m.VerifyPage) },
   // public landing page (own header/footer, outside the app shell)
   { path: '', pathMatch: 'full', loadComponent: () => import('./features/landing/landing-page').then(m => m.LandingPage) },
@@ -34,6 +35,9 @@ export const routes: Routes = [
       { path: 'wishlist', ...p('learning.view'), loadComponent: () => import('./features/catalog/wishlist-page').then(m => m.WishlistPage) },
       { path: 'instructor/studio', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/studio/studio-page').then(m => m.StudioPage) },
       { path: 'instructor/questions', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/instructor/questions-page').then(m => m.QuestionsPage) },
+      { path: 'flashcards', ...p('learning.view', 'courses.view_own'), loadComponent: () => import('./features/flashcards/flashcards-page').then(m => m.FlashcardsPage) },
+      { path: 'instructor/flashcards', canActivate: [authGuard], data: { permissions: ['courses.view_own', 'courses.manage_all'], teaching: true }, loadComponent: () => import('./features/flashcards/flashcards-page').then(m => m.FlashcardsPage) },
+      { path: 'kids', ...p('learning.view'), loadComponent: () => import('./features/kids/kids-page').then(m => m.KidsPage) },
       { path: 'assignments', ...p('learning.view'), loadComponent: () => import('./features/learning/assignments-page').then(m => m.AssignmentsPage) },
       { path: 'grades', ...p('learning.view'), loadComponent: () => import('./features/learning/grades-page').then(m => m.GradesPage) },
       { path: 'instructor/assignments', ...p('courses.view_own', 'courses.manage_all'), loadComponent: () => import('./features/instructor/assignments-page').then(m => m.InstructorAssignmentsPage) },

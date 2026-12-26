@@ -98,6 +98,9 @@ public class RoleService {
     @Transactional
     public RoleDetailResponse setPermissions(Long id, Set<Long> permissionIds) {
         Role role = find(id);
+        if (RoleNames.SYSTEM_OWNER.equals(role.getName())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "SYSTEM_OWNER always has every permission");
+        }
         if (RoleNames.ADMIN.equals(role.getName())) {
             // prevents locking everyone out of role management
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ADMIN always has every permission");

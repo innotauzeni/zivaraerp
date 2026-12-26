@@ -5,6 +5,7 @@ import { AuthService } from '../../core/auth.service';
 import { LoginEvent, Profile, Session } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { AssignmentsApi, Person } from '../../data/assignments.api';
+import { EDUCATION_LEVELS, FlashcardsApi } from '../../data/flashcards.api';
 import { AccountApi } from '../../data/account.api';
 import { AvatarComponent, LoginHistoryComponent, SessionListComponent } from '../../shared/account-ui';
 import { UI } from '../../shared/ui';
@@ -87,6 +88,14 @@ type Tab = 'profile' | 'security' | 'activity';
 
               @if (isLearner()) {
                 <section class="card stack">
+                  <h2>My stage</h2>
+                  <p class="faint small" style="margin:0">Where you are in your learning. Young learners (ECD and Grades 1–3) start in the colourful Kids zone.</p>
+                  <select class="select" [ngModel]="stage()" (ngModelChange)="setStage($event)" aria-label="My stage">
+                    <option [ngValue]="null">Not set</option>
+                    @for (l of stages; track l.id) { <option [ngValue]="l.id">{{ l.label }}</option> }
+                  </select>
+                </section>
+                <section class="card stack">
                   <h2>Parents & guardians</h2>
                   <p class="faint small" style="margin:0">Let a parent follow your courses, progress and marks (they cannot change anything). Create a code and give it to them — they enter it under <em>My children</em> after signing up with a parent account.</p>
                   @if (linkCode(); as c) {
@@ -142,6 +151,9 @@ export class ProfilePage {
   protected readonly parents = signal<Person[]>([]);
   protected readonly linkCode = signal<{ code: string; expiresAt: string } | null>(null);
   protected readonly isLearner = computed(() => this.auth.can('learning.view'));
+  protected readonly stages = EDUCATION_LEVELS;
+  protected readonly stage = signal<string | null>(null);
+  private flash = inject(FlashcardsApi);
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly tab = signal<Tab>('profile');
@@ -158,7 +170,12 @@ export class ProfilePage {
   constructor() {
     this.api.profile().subscribe(p => this.show(p));
     if (this.auth.can('learning.view')) this.assignmentsApi.myParents().subscribe(l => this.parents.set(l));
+    if (this.auth.can('learning.view')) this.flash.learningProfile().subscribe(p => this.stage.set(p.educationLevel));
     this.http.get<{ emailNotifications: boolean }>('/account/preferences', undefined, true).subscribe({ next: r => this.emailNotifications.set(r.emailNotifications), error: () => {} });
+  }
+
+  protected setStage(level: string | null) {
+    this.flash.setLearningProfile(level).subscribe(p => { this.stage.set(p.educationLevel); this.toast.success(p.kidsMode ? 'Saved — the Kids zone opens first from now on' : 'Saved'); });
   }
 
   protected newParentCode() { this.assignmentsApi.parentCode().subscribe(c => this.linkCode.set(c)); }

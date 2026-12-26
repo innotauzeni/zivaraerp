@@ -51,6 +51,7 @@ public final class TenantUrls {
 
     /** Platform-only permissions are hidden inside schools, even from school administrators. */
     public static boolean visible(String permission) {
-        return !PLATFORM_PERMISSION.equals(permission) || TenantContext.isDefault();
+        boolean platformOnly = PLATFORM_PERMISSION.equals(permission) || "system.owner".equals(permission) || "users.impersonate".equals(permission);
+        return !platformOnly || TenantContext.isDefault();
     }
 }

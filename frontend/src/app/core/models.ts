@@ -50,6 +50,7 @@ export interface Course {
   description: string;
   price: number;
   level: CourseLevel;
+  educationLevel?: string | null;
   status: CourseStatus;
   thumbnailUrl: string | null;
   category: Category;
@@ -61,9 +62,9 @@ export interface Course {
   updatedAt: string;
 }
 
-export interface CourseRequest { title: string; description: string; price: number; level: CourseLevel; categoryId: number | null; }
+export interface CourseRequest { title: string; description: string; price: number; level: CourseLevel; categoryId: number | null; educationLevel?: string | null; }
 
-export type LessonType = 'VIDEO' | 'ARTICLE' | 'QUIZ';
+export type LessonType = 'VIDEO' | 'ARTICLE' | 'QUIZ' | 'SCORM' | 'EMBED';
 export interface Lesson {
   id: number; sectionId: number; title: string; type: LessonType; preview: boolean;
   durationSeconds: number; sortOrder: number; hasVideo: boolean; unlocked: boolean;

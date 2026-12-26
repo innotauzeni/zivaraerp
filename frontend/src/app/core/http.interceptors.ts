@@ -20,6 +20,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(isAuthCall ? req : withToken(req, auth.accessToken())).pipe(
     catchError((err: HttpErrorResponse) => {
+      if (err.status === 401 && auth.actingAs()) {
+        toast.info('The sign-in-as session ended');
+        auth.stopActingAs();
+        return throwError(() => err);
+      }
       if (err.status === 401 && !isAuthCall && auth.refreshToken()) {
         return auth.refresh().pipe(
           switchMap(token => next(withToken(req, token))),

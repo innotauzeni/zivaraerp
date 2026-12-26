@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { FlashcardsApi } from '../../data/flashcards.api';
 import { AuthService } from '../../core/auth.service';
 import { storage } from '../../core/storage';
 import { UI } from '../../shared/ui';
@@ -62,7 +63,11 @@ export class DashboardPage {
   });
 
   constructor() {
-    if (!this.views().length && this.auth.can('children.view')) void inject(Router).navigateByUrl('/parent/children', { replaceUrl: true });
+    const router = inject(Router);
+    if (!this.views().length && this.auth.can('children.view')) void router.navigateByUrl('/parent/children', { replaceUrl: true });
+    else if (this.views().length === 1 && this.views()[0].id === 'learner') {
+      inject(FlashcardsApi).learningProfile().subscribe({ next: p => { if (p.kidsMode) void router.navigateByUrl('/kids', { replaceUrl: true }); }, error: () => {} });
+    }
   }
 
   protected select(v: View) {

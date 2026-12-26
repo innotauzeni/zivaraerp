@@ -52,6 +52,13 @@
   <div class="backdrop" (click)="sidebarOpen.set(false)"></div>
 
   <div class="main">
+    @if (auth.actingAs(); as a) {
+      <div class="acting">
+        <app-icon name="eye" [size]="16" />
+        <span>You are signed in as <strong>{{ a.name }}</strong> ({{ a.email }}) by {{ a.by }}. Everything you do is done as them.</span>
+        <button class="btn btn-sm" type="button" (click)="auth.stopActingAs()">{{ a.external ? 'End session' : 'Return to my account' }}</button>
+      </div>
+    }
     <header class="topbar">
       <button class="btn btn-ghost btn-icon menu-btn" type="button" (click)="sidebarOpen.set(!sidebarOpen())" aria-label="Menu">
         <app-icon name="menu" />

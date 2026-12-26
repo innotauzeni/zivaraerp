@@ -21,7 +21,7 @@ import { DurationPipe } from './format';
             <button class="lesson" type="button" [class.active]="activeId() === l.id" [class.locked]="!l.unlocked"
                     [disabled]="!l.unlocked" (click)="select.emit(l)">
               @if (l.completed) { <app-icon class="done" name="circle-check" [size]="17" /> }
-              @else { <app-icon [name]="l.unlocked ? (l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : 'file-text') : 'lock'" [size]="17" /> }
+              @else { <app-icon [name]="l.unlocked ? (l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : l.type === 'SCORM' ? 'package' : l.type === 'EMBED' ? 'globe' : 'file-text') : 'lock'" [size]="17" /> }
               <span class="l-title">{{ l.title }}</span>
               @if (l.preview && !curriculum().enrolled) { <span class="badge info">Preview</span> }
               <span class="faint small">{{ l.durationSeconds | duration }}</span>

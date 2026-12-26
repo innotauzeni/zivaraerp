@@ -45,6 +45,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
         http
                 .csrf(csrf -> csrf.disable())
+                // SCORM packages are shown in a frame inside the course player (same site only)
+                .headers(h -> h.frameOptions(fo -> fo.sameOrigin()))
                 .cors(Customizer.withDefaults())
                 // missing/expired token -> 401 so clients know to refresh (default would be 403)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -73,6 +75,8 @@ public class SecurityConfig {
                         // Paynow server-to-server callback, verified by its SHA-512 hash
                         .requestMatchers(HttpMethod.POST, "/payments/paynow/result", "/payments/gateways/*/webhook").permitAll()
                         .requestMatchers(HttpMethod.GET, "/payments/gateways/*/pay", "/site/branding").permitAll()
+                        // SCORM files: access is checked by the signed, short-lived token in the path
+                        .requestMatchers(HttpMethod.GET, "/scorm/*/*/**").permitAll()
                         // order matters: these must be matched before the public /courses/*
                         .requestMatchers(HttpMethod.GET, "/courses/mine", "/courses/admin").authenticated()
                         .requestMatchers(HttpMethod.GET,

@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { ApiService } from '../../core/api.service';
 import { LoginEvent, Role, UserDetail } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { AdminApi } from '../../data/admin.api';
@@ -30,6 +31,7 @@ export class UserDetailPage {
   private api = inject(AdminApi);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
+  private http = inject(ApiService);
   private router = inject(Router);
   protected readonly deleting = signal(false);
 
@@ -40,6 +42,7 @@ export class UserDetailPage {
   protected readonly logins = signal<LoginEvent[]>([]);
   protected readonly tab = signal<Tab>('overview');
   protected readonly canManage = this.auth.can('users.manage');
+  protected readonly canImpersonate = this.auth.can('users.impersonate');
   protected readonly isSelf = computed(() => this.auth.user()?.id === this.userId());
   protected readonly selectedRoles = signal<Set<number>>(new Set());
   protected readonly tempPassword = signal<string | null>(null);
@@ -102,6 +105,15 @@ export class UserDetailPage {
   }
 
   /** Empty = generate a temporary password and show it once. */
+  protected signInAs() {
+    const p = this.d()?.profile;
+    if (!p) return;
+    const reason = prompt(`Sign in as ${p.fullName}?\n\nYou will see and do everything as them for up to an hour. Their password and sign-in settings stay locked. This is logged.\n\nReason (optional):`);
+    if (reason === null) return;
+    this.http.post<{ accessToken: string; fullName: string; email: string }>(`/admin/impersonate/${p.id}`, { reason }).subscribe(r =>
+      this.auth.startActingAs(r.accessToken, { name: r.fullName, email: r.email }).subscribe(() => this.router.navigateByUrl('/dashboard')));
+  }
+
   protected resetPassword() {
     const pw = this.newPassword.trim();
     if (pw && pw.length < 8) { this.toast.error('Use at least 8 characters'); return; }

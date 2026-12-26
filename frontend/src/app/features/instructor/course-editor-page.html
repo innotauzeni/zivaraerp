@@ -42,6 +42,13 @@
             </select>
           </div>
           <div class="field">
+            <label for="el">Stage (ECD to tertiary)</label>
+            <select id="el" class="select" name="educationLevel" [(ngModel)]="form.educationLevel">
+              <option [ngValue]="null">Not set</option>
+              @for (lv of educationLevels; track lv.id) { <option [ngValue]="lv.id">{{ lv.label }}</option> }
+            </select>
+          </div>
+          <div class="field">
             <label for="l">Level</label>
             <select id="l" class="select" name="level" [(ngModel)]="form.level">
               @for (lv of levels; track lv) { <option [value]="lv">{{ lv | level }}</option> }
@@ -98,11 +105,11 @@
               </header>
               @for (l of s.lessons; track l.id; let li = $index; let firstL = $first; let lastL = $last) {
                 <div class="lesson">
-                  <app-icon [name]="l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : 'file-text'" [size]="18" class="muted" />
+                  <app-icon [name]="l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : l.type === 'SCORM' ? 'package' : l.type === 'EMBED' ? 'globe' : 'file-text'" [size]="18" class="muted" />
                   <div class="stack-sm" style="gap:0;flex:1;min-width:0">
                     <span class="strong truncate">{{ l.title }}</span>
                     <span class="faint small">
-                      {{ l.type === 'VIDEO' ? (l.hasVideo ? 'Video uploaded' : 'No video yet') : l.type === 'QUIZ' ? 'Quiz' : 'Article' }} · {{ l.durationSeconds | duration }}
+                      {{ l.type === 'VIDEO' ? (l.hasVideo ? 'Video uploaded' : 'No video yet') : l.type === 'QUIZ' ? 'Quiz' : l.type === 'SCORM' ? 'SCORM package' : l.type === 'EMBED' ? 'Embedded tool' : 'Article' }} · {{ l.durationSeconds | duration }}
                       @if (l.preview) { · <span class="badge info">Free preview</span> }
                     </span>
                   </div>
@@ -113,6 +120,13 @@
                     <app-icon name="paperclip" [size]="14" /> File
                     <input type="file" hidden (change)="uploadFile(l, $event)" />
                   </label>
+                  @if (l.type === 'SCORM') {
+                    <label class="btn btn-outline btn-sm" [class.disabled]="uploading() === l.id">
+                      @if (uploading() === l.id) { <app-spinner [size]="14" /> Unpacking… }
+                      @else { <app-icon name="upload" [size]="14" /> Upload SCORM .zip }
+                      <input type="file" accept=".zip,application/zip" (change)="uploadScorm(l, $event)" hidden [disabled]="uploading() !== null" />
+                    </label>
+                  }
                   @if (l.type === 'VIDEO') {
                     <label class="btn btn-outline btn-sm" [class.disabled]="uploading() === l.id">
                       @if (uploading() === l.id) { <app-spinner [size]="14" /> Uploading… }
@@ -200,12 +214,16 @@
       <div class="tabs">
         <button type="button" class="tab" [class.active]="lessonForm.type === 'VIDEO'" (click)="lessonForm.type = 'VIDEO'"><app-icon name="video" [size]="16" /> Video</button>
         <button type="button" class="tab" [class.active]="lessonForm.type === 'ARTICLE'" (click)="lessonForm.type = 'ARTICLE'"><app-icon name="file-text" [size]="16" /> Article</button>
+        <button type="button" class="tab" [class.active]="lessonForm.type === 'SCORM'" (click)="lessonForm.type = 'SCORM'"><app-icon name="package" [size]="16" /> SCORM</button>
+        <button type="button" class="tab" [class.active]="lessonForm.type === 'EMBED'" (click)="lessonForm.type = 'EMBED'"><app-icon name="globe" [size]="16" /> Embed a tool</button>
         <button type="button" class="tab" [class.active]="lessonForm.type === 'QUIZ'" (click)="lessonForm.type = 'QUIZ'"><app-icon name="clipboard-check" [size]="16" /> Quiz</button>
       </div>
       <div class="field">
-        <label for="lc">{{ lessonForm.type === 'VIDEO' ? 'Notes (optional)' : lessonForm.type === 'QUIZ' ? 'Intro shown before the quiz (optional)' : 'Article text' }}</label>
+        <label for="lc">{{ lessonForm.type === 'VIDEO' ? 'Notes (optional)' : lessonForm.type === 'QUIZ' ? 'Intro shown before the quiz (optional)' : lessonForm.type === 'EMBED' ? 'Tool address (https://…)' : lessonForm.type === 'SCORM' ? 'Notes (optional)' : 'Article text' }}</label>
         <textarea id="lc" class="textarea" name="content" [(ngModel)]="lessonForm.content" rows="7"></textarea>
         @if (lessonForm.type === 'VIDEO') { <span class="hint">Upload the video from the curriculum list after saving.</span> }
+        @if (lessonForm.type === 'SCORM') { <span class="hint">SCORM 1.2 and 2004 packages (.zip with imsmanifest.xml, e.g. from Articulate, iSpring, Captivate, Adapt). Upload it from the curriculum list after saving.</span> }
+        @if (lessonForm.type === 'EMBED') { <span class="hint">Paste the link or embed address of an H5P activity, YouTube video, Google Slides/Forms, PhET or GeoGebra simulation, Canva, Padlet, Kahoot…</span> }
       </div>
       <div class="form-grid">
         <div class="field">

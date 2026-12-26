@@ -165,6 +165,12 @@ public class UserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown role id");
         }
         User user = find(userId);
+        boolean givesOrTakesOwner = user.hasRole(RoleNames.SYSTEM_OWNER) || roles.stream().anyMatch(r -> r.getName().equals(RoleNames.SYSTEM_OWNER));
+        if (givesOrTakesOwner) com.elearning.owner.OwnerGuard.requireOwner("Only a system owner can give or take the SYSTEM_OWNER role");
+        if (user.hasRole(RoleNames.SYSTEM_OWNER) && roles.stream().noneMatch(r -> r.getName().equals(RoleNames.SYSTEM_OWNER))
+                && userRepository.countByRoleName(RoleNames.SYSTEM_OWNER) <= 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The system needs at least one owner");
+        }
         boolean removingOwnAdmin = user.getEmail().equals(currentEmail)
                 && user.hasRole(RoleNames.ADMIN)
                 && roles.stream().noneMatch(r -> r.getName().equals(RoleNames.ADMIN));
@@ -183,6 +189,7 @@ public class UserService {
         if (user.getEmail().equals(currentEmail)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot change your own status");
         }
+        if (user.hasRole(RoleNames.SYSTEM_OWNER)) com.elearning.owner.OwnerGuard.requireOwner("Only a system owner can disable a system owner");
         user.setStatus(status);
         if (status != AccountStatus.ACTIVE) {
             refreshTokenRepository.revokeAllForUser(user.getId());

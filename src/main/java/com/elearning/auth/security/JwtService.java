@@ -36,6 +36,25 @@ public class JwtService {
                 .compact();
     }
 
+    /** A short-lived token to act as another user; it carries who is acting (shown in the app and checked on sensitive actions). */
+    public String generateImpersonationToken(String email, String actorEmail, String actorName, int minutes) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(email)
+                .claim("tid", com.elearning.tenant.TenantContext.code())
+                .claim("imp", actorEmail)
+                .claim("impName", actorName)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + minutes * 60_000L))
+                .signWith(singingKey)
+                .compact();
+    }
+
+    /** The person acting through this token, or null for a normal sign-in. */
+    public String impersonator(String token) {
+        return extractClaims(token).get("imp", String.class);
+    }
+
     public  String extractUsername(String token){
         return extractClaims(token).getSubject();
     }

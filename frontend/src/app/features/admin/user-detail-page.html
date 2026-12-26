@@ -17,6 +17,9 @@
       @if (canManage && !isSelf()) {
         <button class="btn" [class.btn-danger]="d.profile.status === 'ACTIVE'" [class.btn-success]="d.profile.status !== 'ACTIVE'" (click)="toggleStatus()">
           {{ d.profile.status === 'ACTIVE' ? 'Disable account' : 'Enable account' }}</button>
+        @if (canImpersonate && d.profile.status === 'ACTIVE' && !d.profile.roles.includes('SYSTEM_OWNER')) {
+          <button class="btn btn-outline" type="button" (click)="signInAs()"><app-icon name="log-in" [size]="16" /> Sign in as</button>
+        }
         <button class="btn btn-outline danger-outline" type="button" (click)="deleteUser()" [disabled]="deleting()"><app-icon name="trash-2" [size]="16" /> Delete</button>
       }
     </section>

@@ -31,6 +31,11 @@ export class PlatformApi {
   activate(id: number) { return this.api.post<School>(`/platform/schools/${id}/activate`, {}); }
   deleteSchool(id: number, confirm: string) { return this.api.delete<void>(`/platform/schools/${id}?confirm=${encodeURIComponent(confirm)}`); }
 
+  impersonateInSchool(id: number, email: string) {
+    return this.api.post<{ accessToken: string; fullName: string; email: string; schoolAddress: string }>(`/platform/schools/${id}/impersonate`, { email: email || null });
+  }
+  impersonationLog() { return this.api.get<{ id: number; actorEmail: string; targetEmail: string; targetName: string; school: string; reason: string | null; startedAt: string }[]>('/admin/impersonations'); }
+
   storage() { return this.api.get<StorageView>('/admin/storage'); }
   saveStorage(body: unknown) { return this.api.put<StorageView>('/admin/storage', body); }
   testStorage(body: unknown) { return this.api.post<StorageTest>('/admin/storage/test', body); }

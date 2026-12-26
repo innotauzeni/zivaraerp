@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CatalogApi } from '../../data/catalog.api';
+import { EDUCATION_LEVELS } from '../../data/flashcards.api';
 import { Category, Course } from '../../core/models';
 import { UI } from '../../shared/ui';
 
@@ -34,6 +35,11 @@ import { UI } from '../../shared/ui';
         <span class="spacer"></span>
         <span class="muted small">{{ total() }} course{{ total() === 1 ? '' : 's' }}</span>
       </div>
+      <div class="row wrap stages">
+        <span class="small muted">Stage:</span>
+        <button class="chip" [class.active]="stage() === null" (click)="pickStage(null)">All stages</button>
+        @for (s of stages; track s.id) { <button class="chip" [class.active]="stage() === s.id" (click)="pickStage(s.id)">{{ s.short }}</button> }
+      </div>
 
       @if (loading() && !courses().length) {
         <div class="grid grid-courses">
@@ -54,6 +60,7 @@ import { UI } from '../../shared/ui';
     </div>
   `,
   styles: [`
+    .stages { margin-top: 8px; gap: 6px; }
     .hero { position: relative; overflow: hidden; display: flex; align-items: center; gap: 24px; padding: 36px 40px;
       border-radius: var(--radius-lg); color: #fff; background: var(--hero); box-shadow: var(--shadow); }
     .hero-text { flex: 1; display: flex; flex-direction: column; gap: 10px; max-width: 620px; }
@@ -73,6 +80,8 @@ export class CatalogPage {
   protected readonly courses = signal<Course[]>([]);
   protected readonly q = signal('');
   protected readonly categoryId = signal<number | null>(null);
+  protected readonly stage = signal<string | null>(null);
+  protected readonly stages = EDUCATION_LEVELS;
   protected readonly page = signal(0);
   protected readonly totalPages = signal(0);
   protected readonly total = signal(0);
@@ -83,11 +92,17 @@ export class CatalogPage {
     const qp = inject(ActivatedRoute).snapshot.queryParamMap;
     this.q.set(qp.get('q') ?? '');
     this.categoryId.set(qp.get('category') ? Number(qp.get('category')) : null);
+    this.stage.set(qp.get('stage'));
     this.catalog.categories().subscribe(c => this.categories.set(c));
     this.search$.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed()).subscribe(q => {
       this.q.set(q);
       this.load(true);
     });
+    this.load(true);
+  }
+
+  protected pickStage(id: string | null) {
+    this.stage.set(id);
     this.load(true);
   }
 
@@ -104,7 +119,7 @@ export class CatalogPage {
   private load(reset: boolean) {
     if (reset) this.page.set(0);
     this.loading.set(true);
-    this.catalog.search({ q: this.q(), categoryId: this.categoryId(), page: this.page(), size: 12 }).subscribe({
+    this.catalog.search({ q: this.q(), categoryId: this.categoryId(), educationLevel: this.stage(), page: this.page(), size: 12 }).subscribe({
       next: res => {
         this.courses.update(list => (reset ? res.content : [...list, ...res.content]));
         this.totalPages.set(res.totalPages);

@@ -3,11 +3,13 @@ import { Lesson } from '../core/models';
 import { RouterLink } from '@angular/router';
 import { ContentApi } from '../data/content.api';
 import { IconComponent } from './icon.component';
+import { ScormPlayerComponent } from './scorm-player.component';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 /** Plays a video lesson (resuming at the saved position) or shows an article; used by the player and previews. */
 @Component({
   selector: 'app-lesson-viewer',
-  imports: [IconComponent, RouterLink],
+  imports: [IconComponent, RouterLink, ScormPlayerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (lesson().type === 'VIDEO') {
@@ -29,6 +31,14 @@ import { IconComponent } from './icon.component';
           <a class="btn btn-primary btn-lg" [routerLink]="['/assess', lesson().assessmentId]"><app-icon name="play" /> {{ lesson().completed ? 'Retake quiz' : 'Start quiz' }}</a>
         } @else { <span class="faint small">The instructor hasn't added questions yet.</span> }
       </div>
+    } @else if (lesson().type === 'SCORM') {
+      @if (lesson().unlocked !== false) { <app-scorm-player [lessonId]="lesson().id" (completed)="ended.emit()" /> }
+    } @else if (lesson().type === 'EMBED') {
+      @if (embedUrl(); as u) {
+        <iframe class="embed" [src]="u" title="Lesson tool" allow="fullscreen; autoplay; clipboard-write; encrypted-media; picture-in-picture; microphone; camera"
+                allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <a class="small" [href]="lesson().content" target="_blank" rel="noopener"><app-icon name="external-link" [size]="13" /> Open in a new tab</a>
+      }
     } @else {
       <article class="article">{{ lesson().content || 'This lesson has no content yet.' }}</article>
     }
@@ -57,6 +67,7 @@ import { IconComponent } from './icon.component';
     .file:hover { border-color: var(--primary); }
     .file app-icon { color: var(--primary); }
     .file .truncate { flex: 1; }
+    .embed { width: 100%; height: min(72vh, 720px); border: 1px solid var(--border); border-radius: var(--radius); background: #fff; display: block; margin-bottom: 6px; }
     .notes { margin-top: 18px; padding: 16px; border-radius: var(--radius); background: var(--surface-2); font-size: .93rem; }
   `],
 })
@@ -68,6 +79,21 @@ export class LessonViewerComponent {
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private lastSent = 0;
   private content = inject(ContentApi);
+  private sanitizer = inject(DomSanitizer);
+  private embedCache: { src: string | null; url: SafeResourceUrl | null } = { src: null, url: null };
+
+  /** https only; YouTube and Google Slides links are turned into their embeddable form. */
+  protected embedUrl(): SafeResourceUrl | null {
+    const raw = this.lesson().content ?? '';
+    if (this.embedCache.src === raw) return this.embedCache.url;
+    let u = raw.trim();
+    if (!/^https:\/\//i.test(u)) return null;
+    const yt = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
+    if (yt) u = 'https://www.youtube-nocookie.com/embed/' + yt[1];
+    u = u.replace(/(docs\.google\.com\/presentation\/d\/[^/]+)\/(edit|view).*$/, '$1/embed');
+    this.embedCache = { src: raw, url: this.sanitizer.bypassSecurityTrustResourceUrl(u) };
+    return this.embedCache.url;
+  }
 
   protected download(resourceId: number) {
     this.content.resourceLink(resourceId).subscribe(l => window.open(l.url, '_blank', 'noopener'));

@@ -69,6 +69,7 @@ public class UserDeletionService {
         if (user.getEmail().equalsIgnoreCase(currentEmail)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot delete your own account");
         }
+        if (user.hasRole(RoleNames.SYSTEM_OWNER)) com.elearning.owner.OwnerGuard.requireOwner("Only a system owner can delete a system owner");
         if (user.hasRole(RoleNames.ADMIN) && countAdmins() <= 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot delete the last administrator");
         }

@@ -276,7 +276,16 @@ public class CurriculumService {
     private void applyLesson(Lesson lesson, LessonRequest r) {
         lesson.setTitle(r.title().trim());
         lesson.setType(r.type());
-        lesson.setContent(r.content());
+        if (r.type() == LessonType.EMBED) {
+            String url = r.content() == null ? "" : r.content().trim();
+            if (!url.matches("^https://[^\\s<>\"]+$")) {
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                        "An embedded tool needs its https:// address (for example an H5P, YouTube or Google Slides link)");
+            }
+            lesson.setContent(url);
+        } else {
+            lesson.setContent(r.content());
+        }
         lesson.setPreview(Boolean.TRUE.equals(r.preview()));
         if (r.durationSeconds() != null) {
             lesson.setDurationSeconds(r.durationSeconds());

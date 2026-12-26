@@ -50,17 +50,20 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
             join fetch c.instructor
             where c.status = :status
               and (:categoryId is null or c.category.id = :categoryId)
+              and (:educationLevel is null or c.educationLevel = :educationLevel)
               and lower(c.title) like lower(concat('%', :q, '%'))
             """,
             countQuery = """
             select count(c) from Course c
             where c.status = :status
               and (:categoryId is null or c.category.id = :categoryId)
+              and (:educationLevel is null or c.educationLevel = :educationLevel)
               and lower(c.title) like lower(concat('%', :q, '%'))
             """)
     Page<Course> search(@Param("status") CourseStatus status,
                         @Param("categoryId") Long categoryId,
                         @Param("q") String q,
+                        @Param("educationLevel") com.elearning.course.entity.EducationLevel educationLevel,
                         Pageable pageable);
 
     @Query(value = """

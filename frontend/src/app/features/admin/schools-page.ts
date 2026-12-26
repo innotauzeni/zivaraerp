@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '../../core/toast.service';
+import { AuthService } from '../../core/auth.service';
 import { CreatedSchool, PlatformApi, School, SchoolsOverview } from '../../data/platform.api';
 import { UI } from '../../shared/ui';
 
@@ -67,6 +68,7 @@ const emptyForm = (): SchoolForm => ({ name: '', code: '', domains: '', publicUr
                 <div class="actions">
                   <a class="btn btn-outline btn-sm" [href]="s.address + '/login'" target="_blank" rel="noopener"><app-icon name="external-link" [size]="14" /> Open</a>
                   <button class="btn btn-ghost btn-sm" type="button" (click)="openEdit(s)"><app-icon name="pencil" [size]="14" /> Edit</button>
+                  @if (s.status === 'ACTIVE' && canImpersonate) { <button class="btn btn-ghost btn-sm" type="button" (click)="signInAs(s)"><app-icon name="log-in" [size]="14" /> Sign in as admin</button> }
                   @if (s.status === 'ACTIVE') { <button class="btn btn-ghost btn-sm" type="button" (click)="suspend(s)"><app-icon name="pause" [size]="14" /> Suspend</button> }
                   @if (s.status === 'SUSPENDED') { <button class="btn btn-ghost btn-sm" type="button" (click)="activate(s)"><app-icon name="play" [size]="14" /> Activate</button> }
                   @if (s.status === 'SUSPENDED' || s.status === 'FAILED') { <button class="btn btn-ghost btn-sm danger-text" type="button" (click)="deleting.set(s); confirmCode = ''"><app-icon name="trash-2" [size]="14" /> Delete</button> }
@@ -197,6 +199,17 @@ export class SchoolsPage {
   constructor() { this.load(); }
 
   private load() { this.api.schools().subscribe(d => this.data.set(d)); }
+
+  protected readonly canImpersonate = inject(AuthService).can('users.impersonate');
+
+  protected signInAs(s: School) {
+    const email = prompt(`Sign in to ${s.name} as which user?\nLeave empty for the school's administrator. This is logged.`, '');
+    if (email === null) return;
+    this.api.impersonateInSchool(s.id, email.trim()).subscribe(r => {
+      const who = encodeURIComponent(JSON.stringify({ name: r.fullName, email: r.email, by: 'the platform owner' }));
+      window.open(`${r.schoolAddress}/acting-as#token=${encodeURIComponent(r.accessToken)}&who=${who}`, '_blank', 'noopener');
+    });
+  }
 
   protected count(status: string) { return (this.data()?.schools ?? []).filter(s => s.status === status).length; }
   protected label(s: string) { return ({ ACTIVE: 'Active', SUSPENDED: 'Suspended', PROVISIONING: 'Setting up', FAILED: 'Setup failed' } as Record<string, string>)[s] ?? s; }
