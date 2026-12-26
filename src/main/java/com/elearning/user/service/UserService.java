@@ -106,6 +106,7 @@ public class UserService {
     @Transactional
     public com.elearning.user.dto.AccountDtos.ProfileResponse update(Long id, com.elearning.user.dto.AccountDtos.AdminUpdateUserRequest r) {
         User user = find(id);
+        if (user.hasRole(RoleNames.SYSTEM_OWNER)) com.elearning.owner.OwnerGuard.requireOwner("Only a system owner can change a system owner's details");
         String email = r.email().trim().toLowerCase();
         if (!email.equals(user.getEmail()) && userRepository.findByEmail(email).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered");
@@ -122,6 +123,7 @@ public class UserService {
     @Transactional
     public com.elearning.user.dto.AccountDtos.PasswordResetResponse resetPassword(Long id, String newPassword) {
         User user = find(id);
+        if (user.hasRole(RoleNames.SYSTEM_OWNER)) com.elearning.owner.OwnerGuard.requireOwner("Only a system owner can reset a system owner's password");
         boolean generated = newPassword == null || newPassword.isBlank();
         String password = generated ? temporaryPassword() : newPassword;
         user.setPasswordHash(passwordEncoder.encode(password));

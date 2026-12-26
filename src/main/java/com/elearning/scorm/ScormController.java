@@ -58,8 +58,14 @@ public class ScormController {
     }
 
     @GetMapping("/lessons/{lessonId}/scorm/launch")
-    public ScormService.Launch launch(@PathVariable Long lessonId, Authentication auth) {
-        return service.launch(lessonId, auth.getName());
+    public ScormService.Launch launch(@PathVariable Long lessonId, Authentication auth,
+                                      @org.springframework.web.bind.annotation.RequestParam(required = false) String base) {
+        return service.launch(lessonId, auth.getName(), base);
+    }
+
+    @GetMapping("/lessons/{lessonId}/scorm/status")
+    public Map<String, Object> status(@PathVariable Long lessonId, Authentication auth) {
+        return service.status(lessonId, auth.getName());
     }
 
     @PostMapping("/lessons/{lessonId}/scorm/commit")

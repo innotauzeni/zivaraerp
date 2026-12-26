@@ -114,11 +114,11 @@
               </header>
               @for (l of s.lessons; track l.id; let li = $index; let firstL = $first; let lastL = $last) {
                 <div class="lesson">
-                  <app-icon [name]="l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : l.type === 'SCORM' ? 'package' : l.type === 'EMBED' ? 'globe' : 'file-text'" [size]="18" class="muted" />
+                  <app-icon [name]="l.type === 'VIDEO' ? 'play-circle' : l.type === 'QUIZ' ? 'clipboard-check' : l.type === 'SCORM' ? 'package' : l.type === 'EMBED' ? 'globe' : l.type === 'LTI' ? 'puzzle' : 'file-text'" [size]="18" class="muted" />
                   <div class="stack-sm" style="gap:0;flex:1;min-width:0">
                     <span class="strong truncate">{{ l.title }}</span>
                     <span class="faint small">
-                      {{ l.type === 'VIDEO' ? (l.hasVideo ? 'Video uploaded' : 'No video yet') : l.type === 'QUIZ' ? 'Quiz' : l.type === 'SCORM' ? 'SCORM package' : l.type === 'EMBED' ? 'Embedded tool' : 'Article' }} · {{ l.durationSeconds | duration }}
+                      {{ l.type === 'VIDEO' ? (l.hasVideo ? 'Video uploaded' : 'No video yet') : l.type === 'QUIZ' ? 'Quiz' : l.type === 'SCORM' ? 'SCORM package' : l.type === 'EMBED' ? 'Embedded tool' : l.type === 'LTI' ? 'LTI tool' : 'Article' }} · {{ l.durationSeconds | duration }}
                       @if (l.preview) { · <span class="badge info">Free preview</span> }
                     </span>
                   </div>
@@ -132,7 +132,7 @@
                   @if (l.type === 'SCORM') {
                     <label class="btn btn-outline btn-sm" [class.disabled]="uploading() === l.id">
                       @if (uploading() === l.id) { <app-spinner [size]="14" /> Unpacking… }
-                      @else { <app-icon name="upload" [size]="14" /> Upload SCORM .zip }
+                      @else { <app-icon name="upload" [size]="14" /> Upload package .zip }
                       <input type="file" accept=".zip,application/zip" (change)="uploadScorm(l, $event)" hidden [disabled]="uploading() !== null" />
                     </label>
                   }
@@ -225,15 +225,27 @@
         <button type="button" class="tab" [class.active]="lessonForm.type === 'ARTICLE'" (click)="lessonForm.type = 'ARTICLE'"><app-icon name="file-text" [size]="16" /> Article</button>
         <button type="button" class="tab" [class.active]="lessonForm.type === 'SCORM'" (click)="lessonForm.type = 'SCORM'"><app-icon name="package" [size]="16" /> SCORM</button>
         <button type="button" class="tab" [class.active]="lessonForm.type === 'EMBED'" (click)="lessonForm.type = 'EMBED'"><app-icon name="globe" [size]="16" /> Embed a tool</button>
+        <button type="button" class="tab" [class.active]="lessonForm.type === 'LTI'" (click)="lessonForm.type = 'LTI'; loadLtiTools()"><app-icon name="puzzle" [size]="16" /> LTI tool</button>
         <button type="button" class="tab" [class.active]="lessonForm.type === 'QUIZ'" (click)="lessonForm.type = 'QUIZ'"><app-icon name="clipboard-check" [size]="16" /> Quiz</button>
       </div>
+      @if (lessonForm.type === 'LTI') {
+      <div class="field">
+        <label for="lt">Tool</label>
+        <select id="lt" class="select" name="ltiTool" [(ngModel)]="lessonForm.content">
+          <option [ngValue]="''">Choose a tool…</option>
+          @for (t of ltiTools(); track t.id) { <option [ngValue]="'' + t.id">{{ t.name }}</option> }
+        </select>
+        <span class="hint">@if (!ltiTools().length) { No tools are registered yet. An administrator adds them under Integrations → LMS, LTI & xAPI. } @else { Learners are signed in to the tool automatically (Turnitin, H5P.com and other LTI 1.3 tools). }</span>
+      </div>
+      } @else {
       <div class="field">
         <label for="lc">{{ lessonForm.type === 'VIDEO' ? 'Notes (optional)' : lessonForm.type === 'QUIZ' ? 'Intro shown before the quiz (optional)' : lessonForm.type === 'EMBED' ? 'Tool address (https://…)' : lessonForm.type === 'SCORM' ? 'Notes (optional)' : 'Article text' }}</label>
         <textarea id="lc" class="textarea" name="content" [(ngModel)]="lessonForm.content" rows="7"></textarea>
         @if (lessonForm.type === 'VIDEO') { <span class="hint">Upload the video from the curriculum list after saving.</span> }
-        @if (lessonForm.type === 'SCORM') { <span class="hint">SCORM 1.2 and 2004 packages (.zip with imsmanifest.xml, e.g. from Articulate, iSpring, Captivate, Adapt). Upload it from the curriculum list after saving.</span> }
+        @if (lessonForm.type === 'SCORM') { <span class="hint">SCORM 1.2 / 2004, xAPI (Tin Can) and cmi5 packages (.zip from Articulate, iSpring, Captivate, Adapt…). Upload it from the curriculum list after saving.</span> }
         @if (lessonForm.type === 'EMBED') { <span class="hint">Paste the link or embed address of an H5P activity, YouTube video, Google Slides/Forms, PhET or GeoGebra simulation, Canva, Padlet, Kahoot…</span> }
       </div>
+      }
       <div class="form-grid">
         <div class="field">
           <label for="ld">Duration (seconds)</label>

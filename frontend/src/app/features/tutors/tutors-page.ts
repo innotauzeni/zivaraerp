@@ -7,11 +7,12 @@ import { ToastService } from '../../core/toast.service';
 import { CLASS_GROUPS, CLASS_LEVELS } from '../../data/planning.api';
 import { StudentRequest, Tutor, TutorsApi } from '../../data/tutors.api';
 import { UI } from '../../shared/ui';
+import { MyJobsComponent } from './my-jobs.component';
 
 /** Find a tutor: search tutors by subject, class, area and online/in person; send a request with your name, phone and reason. */
 @Component({
   selector: 'app-tutors-page',
-  imports: [FormsModule, DatePipe, RouterLink, ...UI],
+  imports: [FormsModule, DatePipe, RouterLink, MyJobsComponent, ...UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -19,6 +20,14 @@ import { UI } from '../../shared/ui';
         @if (auth.isLoggedIn()) { <a class="btn btn-outline" routerLink="/tutor"><app-icon name="briefcase" [size]="16" /> I'm a tutor</a> }
       </app-page-header>
 
+      <div class="tabs" style="margin-bottom:14px">
+        <button class="tab" type="button" [class.active]="view() === 'find'" (click)="view.set('find')"><app-icon name="search" [size]="15" /> Find a tutor</button>
+        <button class="tab" type="button" [class.active]="view() === 'requests'" (click)="openRequests()"><app-icon name="hand-coins" [size]="15" /> Name your price</button>
+      </div>
+
+      @if (view() === 'requests') {
+        @if (auth.isLoggedIn()) { <app-my-jobs /> } @else { <app-empty icon="log-in" title="Sign in to post a request" text="Post what you need and your price; tutors send you offers." /> <a class="btn btn-primary" routerLink="/login">Sign in</a> }
+      } @else {
       <div class="card filters">
         <input class="input" [(ngModel)]="q" (keydown.enter)="search()" placeholder="Search name or topic…" />
         <input class="input" [(ngModel)]="subject" (keydown.enter)="search()" placeholder="Subject, e.g. Mathematics" />
@@ -64,6 +73,7 @@ import { UI } from '../../shared/ui';
           }
         </div>
       } @else { <div class="skeleton" style="height:260px"></div> }
+      }
     </div>
 
     <app-modal [title]="'Ask ' + (target()?.name ?? '') + ' for lessons'" [open]="!!target()" (closed)="target.set(null)" [width]="520">
@@ -119,6 +129,7 @@ export class TutorsPage {
   protected readonly target = signal<Tutor | null>(null);
   protected readonly sent = signal(false);
   protected readonly busy = signal(false);
+  protected readonly view = signal<'find' | 'requests'>('find');
   protected q = '';
   protected subject = '';
   protected classLevel: string | null = null;
@@ -129,10 +140,12 @@ export class TutorsPage {
   constructor() {
     const qp = inject(ActivatedRoute).snapshot.queryParamMap;
     this.subject = qp.get('subject') ?? '';
+    if (qp.get('tab') === 'requests') this.view.set('requests');
     this.search();
     if (this.auth.isLoggedIn()) this.api.myRequests().subscribe({ next: r => this.mine.set(r), error: () => {} });
   }
 
+  protected openRequests() { this.view.set('requests'); }
   protected levelsIn(g: string) { return CLASS_LEVELS.filter(c => c.group === g); }
   protected search() { this.api.search({ q: this.q, subject: this.subject, classLevel: this.classLevel, mode: this.mode, location: this.location }).subscribe(t => this.tutors.set(t)); }
 

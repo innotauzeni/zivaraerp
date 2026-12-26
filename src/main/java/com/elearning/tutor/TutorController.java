@@ -27,6 +27,13 @@ public class TutorController {
         this.service = service;
     }
 
+    /** The marketplace runs on the main site only. */
+    @org.springframework.web.bind.annotation.ModelAttribute
+    void platformOnly() {
+        if (!com.elearning.tenant.TenantContext.isDefault())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "The tutor marketplace is on the main site");
+    }
+
     @GetMapping("/tutors")
     public List<TutorService.Tutor> search(@RequestParam(required = false) String q, @RequestParam(required = false) String subject,
                                            @RequestParam(required = false) String classLevel, @RequestParam(required = false) String mode,

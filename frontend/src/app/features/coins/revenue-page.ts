@@ -3,12 +3,12 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
-import { Cashout, CoinPack, CoinSettings, CoinsApi, Invoice, ManualMethod, PendingPayment, Plan, Rates, Revenue } from '../../data/coins.api';
+import { Cashout, CoinPack, CoinSales, CoinSettings, CoinsApi, Invoice, ManualMethod, PendingPayment, Plan, Rates, Revenue } from '../../data/coins.api';
 import { TutorPackage, TutorsApi } from '../../data/tutors.api';
 import { PlatformApi, School } from '../../data/platform.api';
 import { UI } from '../../shared/ui';
 
-type Tab = 'overview' | 'payments' | 'cashouts' | 'coins' | 'schools';
+type Tab = 'overview' | 'sales' | 'payments' | 'cashouts' | 'coins' | 'schools';
 
 /** Administration › Coins & revenue: where the money comes from, cash-outs to approve, coin prices, school plans and invoices. */
 @Component({
@@ -20,6 +20,7 @@ type Tab = 'overview' | 'payments' | 'cashouts' | 'coins' | 'schools';
       <app-page-header eyebrow="Business" title="Coins & revenue" subtitle="How the platform earns: commissions, coins, featured courses, cash-out fees and school subscriptions." />
       <div class="tabs" style="margin:18px 0 14px">
         <button class="tab" [class.active]="tab() === 'overview'" (click)="tab.set('overview')"><app-icon name="trending-up" [size]="15" /> Overview</button>
+        <button class="tab" [class.active]="tab() === 'sales'" (click)="openSales()"><app-icon name="coins" [size]="15" /> Coins bought</button>
         <button class="tab" [class.active]="tab() === 'payments'" (click)="openPayments()"><app-icon name="receipt" [size]="15" /> Payments &amp; rate @if (pending().length) { <span class="dotn">{{ pending().length }}</span> }</button>
         <button class="tab" [class.active]="tab() === 'cashouts'" (click)="openCashouts()"><app-icon name="banknote" [size]="15" /> Cash-outs @if (rev()?.pendingCashouts) { <span class="dotn">{{ rev()!.pendingCashouts }}</span> }</button>
         <button class="tab" [class.active]="tab() === 'coins'" (click)="openCoins()"><app-icon name="coins" [size]="15" /> Coins</button>
@@ -111,6 +112,32 @@ type Tab = 'overview' | 'payments' | 'cashouts' | 'coins' | 'schools';
             </div>
           }
         }
+        @case ('sales') {
+          @if (sales(); as cs) {
+            <div class="grid-4" style="margin-bottom:14px">
+              <app-stat-card label="Coin packs sold" [value]="cs.paidCount" icon="receipt" />
+              <app-stat-card label="Money received" [value]="(rev()?.currency ?? '') + ' ' + (cs.paidTotal | number: '1.2-2')" icon="banknote" />
+              <app-stat-card label="Last 30 days" [value]="(rev()?.currency ?? '') + ' ' + (cs.last30 | number: '1.2-2')" icon="trending-up" />
+              <app-stat-card label="Coins sold" [value]="cs.coinsSold" icon="coins" [hint]="cs.pendingCount ? cs.pendingCount + ' waiting for payment' : ''" />
+            </div>
+            <div class="row" style="gap:8px;margin-bottom:10px">
+              <select class="select" style="max-width:200px" [(ngModel)]="salesStatus" (ngModelChange)="openSales()" aria-label="Filter by status">
+                <option value="">All</option><option value="PAID">Paid</option><option value="PENDING">Waiting for payment</option><option value="FAILED">Failed</option><option value="REFUNDED">Refunded</option></select>
+            </div>
+            <div class="card"><div class="table-wrap"><table class="table">
+              <thead><tr><th>Date</th><th>Buyer</th><th>Pack</th><th>Coins</th><th>Amount</th><th>Paid with</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (x of cs.sales; track x.reference) {
+                  <tr><td class="small">{{ (x.paidAt ?? x.createdAt) | date: 'd MMM y, HH:mm' }}</td>
+                    <td>{{ x.buyer }}<div class="faint small">{{ x.email }}</div></td>
+                    <td>{{ x.pack ?? '—' }}</td><td>{{ x.coins | number }}</td>
+                    <td>{{ x.currency }} {{ x.total | number: '1.2-2' }}@if (x.payCurrency && x.payCurrency !== x.currency) { <div class="faint small">{{ x.payCurrency }} {{ x.payAmount | number: '1.2-2' }}</div> }</td>
+                    <td class="small">{{ x.method }}</td>
+                    <td><span class="badge" [class.success]="x.status === 'PAID'" [class.info]="x.status === 'PENDING'" [class.danger]="x.status === 'FAILED'">{{ x.status }}</span></td></tr>
+                } @empty { <tr><td colspan="7" class="muted">No coin purchases yet.</td></tr> }
+              </tbody></table></div></div>
+          }
+        }
         @case ('coins') {
           @if (settings(); as s) {
             <section class="card stack">
@@ -121,6 +148,8 @@ type Tab = 'overview' | 'payments' | 'cashouts' | 'coins' | 'schools';
                 <div class="field"><label>Cash-out fee (%)</label><input class="input" type="number" min="0" max="90" [(ngModel)]="s.cashoutFeePercent" /></div>
                 <div class="field"><label>Minimum cash-out (coins)</label><input class="input" type="number" min="0" [(ngModel)]="s.minCashoutCoins" /></div>
                 <div class="field"><label>Featured course: coins per day</label><input class="input" type="number" min="0" [(ngModel)]="s.featureCoinsPerDay" /></div>
+                <div class="field"><label>Tutoring commission (% of one lesson)</label><input class="input" type="number" min="0" max="50" [(ngModel)]="s.jobCommissionPercent" /><span class="faint small">Taken in coins from the tutor a learner chooses on a name-your-price request</span></div>
+                <div class="field"><label>Minimum tutoring commission (coins)</label><input class="input" type="number" min="0" [(ngModel)]="s.jobCommissionMinCoins" /></div>
                 <label class="row" style="gap:8px;align-self:end"><input type="checkbox" [(ngModel)]="s.enabled" /> Coins switched on</label>
               </div>
               <div><button class="btn btn-primary" type="button" (click)="saveSettings(s)">Save rules</button></div>
@@ -233,6 +262,8 @@ export class RevenuePage {
   protected readonly rev = signal<Revenue | null>(null);
   protected readonly cashouts = signal<Cashout[]>([]);
   protected readonly settings = signal<CoinSettings | null>(null);
+  protected readonly sales = signal<CoinSales | null>(null);
+  protected salesStatus = '';
   protected readonly packs = signal<Partial<CoinPack>[]>([]);
   protected readonly plans = signal<Partial<Plan>[]>([]);
   protected readonly schools = signal<School[]>([]);
@@ -278,6 +309,11 @@ export class RevenuePage {
   private load() { this.api.revenue().subscribe(r => this.rev.set(r)); }
 
   protected openCashouts() { this.tab.set('cashouts'); this.api.cashouts(this.coStatus).subscribe(c => this.cashouts.set(c)); }
+  protected openSales() {
+    this.tab.set('sales');
+    this.api.coinSales(this.salesStatus).subscribe(s => this.sales.set(s));
+  }
+
   protected openCoins() {
     this.tab.set('coins');
     this.api.packs().subscribe(p => this.settings.set({ ...p.settings }));

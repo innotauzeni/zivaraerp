@@ -86,6 +86,11 @@ public class AuthService {
         refreshTokenRepository.findByTokenHash(hash(rawToken)).ifPresent(t -> t.setRevoked(true));
     }
 
+    /** Signs a user in without a password (single sign-on from an LMS). */
+    public AuthResponse issueFor(User user, String authMethod, String ip, String userAgent) {
+        return issue(user, authMethod, ip, userAgent);
+    }
+
     private AuthResponse issue(User user, String authMethod, String ip, String userAgent) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);

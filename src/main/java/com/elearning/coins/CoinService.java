@@ -93,7 +93,8 @@ public class CoinService {
     }
 
     public record SettingsRequest(Boolean enabled, @Min(1) @Max(100000) int coinsPerUnit, @Min(0) @Max(90) int spendFeePercent,
-                                  @Min(0) @Max(90) int cashoutFeePercent, @Min(0) int minCashoutCoins, @Min(0) int featureCoinsPerDay) {
+                                  @Min(0) @Max(90) int cashoutFeePercent, @Min(0) int minCashoutCoins, @Min(0) int featureCoinsPerDay,
+                                  @Min(0) @Max(50) Integer jobCommissionPercent, @Min(0) Integer jobCommissionMinCoins) {
     }
 
     // ------------------------------------------------------------------ wallet
@@ -232,8 +233,9 @@ public class CoinService {
     @Transactional
     public CoinLedger.Settings saveSettings(SettingsRequest r) {
         jdbc.update("UPDATE coin_settings SET enabled = ?, coins_per_unit = ?, spend_fee_percent = ?, cashout_fee_percent = ?, min_cashout_coins = ?, "
-                        + "feature_coins_per_day = ?, updated_at = NOW(6) WHERE id = 1", r.enabled() == null || r.enabled(), r.coinsPerUnit(),
-                r.spendFeePercent(), r.cashoutFeePercent(), r.minCashoutCoins(), r.featureCoinsPerDay());
+                        + "feature_coins_per_day = ?, job_commission_percent = COALESCE(?, job_commission_percent), job_commission_min_coins = COALESCE(?, job_commission_min_coins), "
+                        + "updated_at = NOW(6) WHERE id = 1", r.enabled() == null || r.enabled(), r.coinsPerUnit(),
+                r.spendFeePercent(), r.cashoutFeePercent(), r.minCashoutCoins(), r.featureCoinsPerDay(), r.jobCommissionPercent(), r.jobCommissionMinCoins());
         return ledger.settings();
     }
 
@@ -269,7 +271,7 @@ public class CoinService {
     }
 
     private void requireEnabled() {
-        if (!ledger.settings().enabled()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Coins are switched off on this site");
+        if (!ledger.settings().enabled()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, com.elearning.tenant.TenantContext.isDefault() ? "Coins are switched off on this site" : "Coins are only available on the main site");
     }
 
     private String currency() {

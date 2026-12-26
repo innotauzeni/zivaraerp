@@ -77,6 +77,12 @@ public class ScormService {
     private final StorageRouter storage;
     private final JsonMapper json;
     private final byte[] key;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.elearning.xapi.XapiService xapi;
+
+    private static String enc(String s) {
+        return java.net.URLEncoder.encode(s, StandardCharsets.UTF_8);
+    }
 
     public ScormService(ScormPackageRepository packages, ScormRegistrationRepository registrations, LessonRepository lessons,
                         CourseService courseService, EnrollmentRepository enrollments, EnrollmentService enrollmentService,
@@ -114,18 +120,16 @@ public class ScormService {
             tmp = Files.createTempFile("scorm-", ".zip");
             try (InputStream in = file.getInputStream()) { Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING); }
             try (ZipFile zip = new ZipFile(tmp.toFile())) {
-                ZipEntry manifestEntry = null;
-                for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
-                    ZipEntry z = e.nextElement();
-                    String n = z.getName().replace('\\', '/');
-                    if (!z.isDirectory() && (n.equals("imsmanifest.xml") || n.endsWith("/imsmanifest.xml"))
-                            && (manifestEntry == null || n.length() < manifestEntry.getName().length())) manifestEntry = z;
-                }
-                if (manifestEntry == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This zip has no imsmanifest.xml, so it is not a SCORM package");
-                String root = manifestEntry.getName().replace('\\', '/');
-                root = root.substring(0, root.length() - "imsmanifest.xml".length());
+                // SCORM (imsmanifest.xml), xAPI / Tin Can (tincan.xml) or cmi5 (cmi5.xml)
+                ZipEntry manifestEntry = find(zip, "imsmanifest.xml");
+                String kind = "scorm";
+                if (manifestEntry == null) { manifestEntry = find(zip, "cmi5.xml"); kind = "cmi5"; }
+                if (manifestEntry == null) { manifestEntry = find(zip, "tincan.xml"); kind = "xapi"; }
+                if (manifestEntry == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This zip has no imsmanifest.xml (SCORM), tincan.xml (xAPI) or cmi5.xml (cmi5)");
+                String fileName = manifestEntry.getName().replace('\\', '/');
+                String root = fileName.substring(0, fileName.lastIndexOf('/') + 1);
                 Manifest m;
-                try (InputStream in = zip.getInputStream(manifestEntry)) { m = parse(in); }
+                try (InputStream in = zip.getInputStream(manifestEntry)) { m = kind.equals("scorm") ? parse(in) : parseXapi(in, kind); }
 
                 String base = storage.route().prefix() + "scorm/" + lessonId + "/" + UUID.randomUUID();
                 long total = 0;
@@ -155,6 +159,7 @@ public class ScormService {
                 p.setVersion(m.version());
                 p.setTitle(m.title());
                 p.setEntryHref(m.entry());
+                p.setActivityId(m.activityId());
                 p.setBaseKey(base);
                 p.setFileCount(count);
                 p.setSizeBytes(total);
@@ -193,8 +198,21 @@ public class ScormService {
     }
 
     // ------------------------------------------------------------------ learner: play
-    @Transactional(readOnly = true)
+    @Transactional
     public Launch launch(Long lessonId, String email) {
+        return launch(lessonId, email, null);
+    }
+
+    /** Has the learner completed it (used by the player to notice xAPI / cmi5 completion)? */
+    @Transactional(readOnly = true)
+    public Map<String, Object> status(Long lessonId, String email) {
+        User me = users.findByEmail(email).orElseThrow();
+        ScormRegistration reg = registrations.findByLessonIdAndUserId(lessonId, me.getId()).orElse(null);
+        return Map.of("completed", reg != null && reg.isCompleted(), "status", reg == null || reg.getStatus() == null ? "" : reg.getStatus());
+    }
+
+    @Transactional
+    public Launch launch(Long lessonId, String email, String apiBase) {
         Lesson lesson = lessons.findById(lessonId).orElseThrow(() -> new ResourceNotFoundException("Lesson not found"));
         Long courseId = lesson.getSection().getCourse().getId();
         boolean manager = courseService.canManage(lesson.getSection().getCourse(), email);
@@ -207,7 +225,26 @@ public class ScormService {
         if (reg != null && reg.getCmiJson() != null) cmi.putAll(json.readValue(reg.getCmiJson(), new TypeReference<Map<String, String>>() {}));
         String token = token(lessonId, me.getId());
         String prefix = TenantContext.isDefault() ? "" : "/t/" + TenantContext.code();
-        return new Launch(p.getVersion(), prefix + "/scorm/" + lessonId + "/" + token + "/" + p.getEntryHref(), cmi, String.valueOf(me.getId()),
+        String url = prefix + "/scorm/" + lessonId + "/" + token + "/" + p.getEntryHref();
+        if (("xapi".equals(p.getVersion()) || "cmi5".equals(p.getVersion())) && enrolled) {
+            if (apiBase == null || !apiBase.matches("^https?://[^\\s]+$")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The player must say where the API is");
+            String base = apiBase.replaceAll("/+$", "") + prefix;
+            if (reg == null) { reg = new ScormRegistration(); reg.setLessonId(lessonId); reg.setUserId(me.getId()); }
+            if (reg.getRegistrationId() == null) { reg.setRegistrationId(UUID.randomUUID().toString()); reg.setUpdatedAt(LocalDateTime.now()); registrations.save(reg); }
+            String xtoken = xapi.token(lessonId, me.getId(), reg.getRegistrationId());
+            String sep = url.contains("?") ? "&" : "?";
+            if ("cmi5".equals(p.getVersion())) {
+                xapi.writeCmi5LaunchData(xapi.verify(xapi.basicAuth(xtoken)), p.getActivityId(), null);
+                String actor = "{\"objectType\":\"Agent\",\"account\":{\"homePage\":\"" + base + "\",\"name\":\"" + me.getId() + "\"},\"name\":\"" + me.getFullName().replace("\"", "") + "\"}";
+                url += sep + "endpoint=" + enc(base + "/xapi/") + "&fetch=" + enc(base + "/xapi/cmi5/fetch/" + xtoken) + "&actor=" + enc(actor)
+                        + "&registration=" + reg.getRegistrationId() + "&activityId=" + enc(p.getActivityId());
+            } else {
+                String actor = "{\"objectType\":\"Agent\",\"name\":\"" + me.getFullName().replace("\"", "") + "\",\"mbox\":\"mailto:" + me.getEmail() + "\"}";
+                url += sep + "endpoint=" + enc(base + "/xapi/") + "&auth=" + enc(xapi.basicAuth(xtoken)) + "&actor=" + enc(actor)
+                        + "&registration=" + reg.getRegistrationId() + "&activity_id=" + enc(p.getActivityId());
+            }
+        }
+        return new Launch(p.getVersion(), url, cmi, String.valueOf(me.getId()),
                 lastFirst(me.getFullName()), reg != null && reg.isCompleted(), reg == null ? null : reg.getStatus(), enrolled);
     }
 
@@ -266,7 +303,62 @@ public class ScormService {
     }
 
     // ------------------------------------------------------------------ manifest
-    record Manifest(String version, String title, String entry) {
+    record Manifest(String version, String title, String entry, String activityId) {
+        Manifest(String version, String title, String entry) { this(version, title, entry, null); }
+    }
+
+    private static ZipEntry find(ZipFile zip, String name) {
+        ZipEntry best = null;
+        for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+            ZipEntry z = e.nextElement();
+            String n = z.getName().replace('\\', '/');
+            if (!z.isDirectory() && (n.equals(name) || n.endsWith("/" + name)) && (best == null || n.length() < best.getName().length())) best = z;
+        }
+        return best;
+    }
+
+    /** tincan.xml: the activity with a launch file; cmi5.xml: the first AU with a relative url. */
+    static Manifest parseXapi(InputStream in, String kind) {
+        try {
+            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+            f.setNamespaceAware(true);
+            f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            Document doc = f.newDocumentBuilder().parse(in);
+            String activity = null, entry = null, title = null;
+            if (kind.equals("cmi5")) {
+                NodeList aus = doc.getElementsByTagNameNS("*", "au");
+                for (int i = 0; i < aus.getLength() && entry == null; i++) {
+                    Element au = (Element) aus.item(i);
+                    Element url = directChild(au, "url");
+                    if (url == null) continue;
+                    entry = url.getTextContent().trim();
+                    activity = au.getAttribute("id");
+                    Element t = directChild(au, "title");
+                    title = t == null ? null : t.getTextContent().trim();
+                }
+            } else {
+                NodeList acts = doc.getElementsByTagNameNS("*", "activity");
+                for (int i = 0; i < acts.getLength() && entry == null; i++) {
+                    Element a = (Element) acts.item(i);
+                    Element launch = directChild(a, "launch");
+                    if (launch == null) continue;
+                    entry = launch.getTextContent().trim();
+                    activity = a.getAttribute("id");
+                    Element n = directChild(a, "name");
+                    title = n == null ? null : n.getTextContent().trim();
+                }
+            }
+            if (entry == null || entry.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The package does not say which file starts it");
+            String clean = entry.replace('\\', '/').replaceAll("^/+", "");
+            if (clean.contains("..") || clean.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The start file must be inside the package");
+            if (activity == null || activity.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The package has no activity id");
+            return new Manifest(kind, title == null ? null : clip(title, 255), clean, activity);
+        } catch (ResponseStatusException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, kind + ".xml could not be read: " + e.getMessage());
+        }
     }
 
     static Manifest parse(InputStream in) {

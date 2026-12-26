@@ -58,10 +58,17 @@ export class ScormPlayerComponent {
   }
 
   ngOnInit() {
-    this.api.get<Launch>(`/lessons/${this.lessonId()}/scorm/launch`, undefined, true).subscribe({
+    this.api.get<Launch>(`/lessons/${this.lessonId()}/scorm/launch`, { base: location.origin + API }, true).subscribe({
       next: l => {
         this.launch = l;
         this.reported = l.completed;
+        if (l.version === 'xapi' || l.version === 'cmi5') {
+          // xAPI / cmi5 content reports straight to Zivara's learning record store; just watch for completion.
+          this.statusText.set(l.completed ? 'Status: completed' : 'Status: in progress' + (l.canTrack === false ? ' · preview (progress is not saved)' : ''));
+          this.src.set(this.sanitizer.bypassSecurityTrustResourceUrl(API + l.launchUrl));
+          if (l.canTrack !== false && !l.completed) this.timer = setInterval(() => this.pollStatus(), 15000);
+          return;
+        }
         this.setup(l);
         this.src.set(this.sanitizer.bypassSecurityTrustResourceUrl(API + l.launchUrl));
         this.timer = setInterval(() => { if (this.dirty) this.commit(false); }, 30000);
@@ -72,6 +79,14 @@ export class ScormPlayerComponent {
   }
 
   private readonly unload = () => this.commit(true);
+
+  private pollStatus() {
+    this.api.get<{ completed: boolean; status: string | null }>(`/lessons/${this.lessonId()}/scorm/status`, undefined, true).subscribe({
+      next: s => {
+        if (s.completed && !this.reported) { this.reported = true; clearInterval(this.timer); this.statusText.set('Status: completed'); this.completed.emit(); }
+      },
+    });
+  }
 
   private setup(l: Launch) {
     const v12 = l.version.startsWith('1.2');
@@ -166,7 +181,7 @@ export class ScormPlayerComponent {
   private teardown() {
     clearInterval(this.timer);
     removeEventListener('beforeunload', this.unload);
-    if (this.dirty) this.commit(true);
+    if (this.dirty && this.launch && !this.launch.version.match(/^(xapi|cmi5)$/)) this.commit(true);
     const w = window as unknown as { API?: unknown; API_1484_11?: unknown };
     delete w.API;
     delete w.API_1484_11;

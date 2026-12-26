@@ -46,7 +46,11 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 // SCORM packages are shown in a frame inside the course player (same site only)
-                .headers(h -> h.frameOptions(fo -> fo.sameOrigin()))
+                // SCORM runs in a frame on our own site (same origin); LTI pages are framed by the LMS, so no frame rule there
+                .headers(h -> h.frameOptions(fo -> fo.disable()).addHeaderWriter(new org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter(
+                        request -> !request.getRequestURI().contains("/lti/"),
+                        new org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter(
+                                org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter.XFrameOptionsMode.SAMEORIGIN))))
                 .cors(Customizer.withDefaults())
                 // missing/expired token -> 401 so clients know to refresh (default would be 403)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
@@ -82,6 +86,8 @@ public class SecurityConfig {
                         // tutor directory and requests are open to parents and learners without an account
                         .requestMatchers(HttpMethod.GET, "/tutors", "/tutors/*", "/coins/currency").permitAll()
                         .requestMatchers(HttpMethod.POST, "/tutors/*/requests").permitAll()
+                        // xAPI content authenticates with its own launch credentials; LTI uses signed JWTs
+                        .requestMatchers("/xapi/**", "/lti/**").permitAll()
                         // order matters: these must be matched before the public /courses/*
                         .requestMatchers(HttpMethod.GET, "/courses/mine", "/courses/admin").authenticated()
                         .requestMatchers(HttpMethod.GET,

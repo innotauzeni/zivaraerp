@@ -29,7 +29,8 @@ public class CoinLedger {
         this.jdbc = jdbc;
     }
 
-    public record Settings(boolean enabled, int coinsPerUnit, int spendFeePercent, int cashoutFeePercent, int minCashoutCoins, int featureCoinsPerDay) {
+    public record Settings(boolean enabled, int coinsPerUnit, int spendFeePercent, int cashoutFeePercent, int minCashoutCoins, int featureCoinsPerDay,
+                           int jobCommissionPercent, int jobCommissionMinCoins) {
     }
 
     public record Wallet(long bonus, long bought, long earned) {
@@ -37,9 +38,10 @@ public class CoinLedger {
     }
 
     public Settings settings() {
-        return jdbc.query("SELECT enabled, coins_per_unit, spend_fee_percent, cashout_fee_percent, min_cashout_coins, feature_coins_per_day FROM coin_settings WHERE id = 1",
-                rs -> rs.next() ? new Settings(rs.getBoolean(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), rs.getInt(6))
-                        : new Settings(true, 100, 20, 10, 1000, 200));
+        if (!com.elearning.tenant.TenantContext.isDefault()) return new Settings(false, 100, 0, 0, 0, 0, 0, 0);
+        return jdbc.query("SELECT enabled, coins_per_unit, spend_fee_percent, cashout_fee_percent, min_cashout_coins, feature_coins_per_day, job_commission_percent, job_commission_min_coins FROM coin_settings WHERE id = 1",
+                rs -> rs.next() ? new Settings(rs.getBoolean(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), rs.getInt(6), rs.getInt(7), rs.getInt(8))
+                        : new Settings(true, 100, 20, 10, 1000, 200, 10, 10));
     }
 
     public Wallet wallet(Long userId) {

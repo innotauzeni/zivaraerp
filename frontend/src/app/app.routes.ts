@@ -11,6 +11,8 @@ export const routes: Routes = [
   { path: 'forgot-password', loadComponent: () => import('./features/auth/password-reset-page').then(m => m.PasswordResetPage), data: { mode: 'forgot' } },
   { path: 'reset-password', loadComponent: () => import('./features/auth/password-reset-page').then(m => m.PasswordResetPage), data: { mode: 'reset' } },
   { path: 'acting-as', loadComponent: () => import('./features/auth/acting-as-page').then(m => m.ActingAsPage) },
+  { path: 'lti-landing', loadComponent: () => import('./features/lti/lti-landing-page').then(m => m.LtiLandingPage) },
+  { path: 'lti-deeplink', loadComponent: () => import('./features/lti/lti-deeplink-page').then(m => m.LtiDeeplinkPage) },
   { path: 'verify/:code', loadComponent: () => import('./features/learning/certificates-page').then(m => m.VerifyPage) },
   // public landing page (own header/footer, outside the app shell)
   { path: '', pathMatch: 'full', loadComponent: () => import('./features/landing/landing-page').then(m => m.LandingPage) },
@@ -87,6 +89,7 @@ export const routes: Routes = [
       { path: 'admin/coupons', ...p('coupons.manage_all'), loadComponent: () => import('./features/commerce/coupons-page').then(m => m.CouponsPage) },
       { path: 'admin/organizations', ...p('organizations.manage'), loadComponent: () => import('./features/admin/admin-organizations-page').then(m => m.AdminOrganizationsPage) },
       { path: 'admin/schools', ...p('platform.manage'), loadComponent: () => import('./features/admin/schools-page').then(m => m.SchoolsPage) },
+      { path: 'admin/lti', ...p('integrations.manage'), loadComponent: () => import('./features/lti/lti-admin-page').then(m => m.LtiAdminPage) },
       { path: 'admin/storage', ...p('settings.manage'), loadComponent: () => import('./features/admin/storage-page').then(m => m.StoragePage) },
       { path: 'admin/branding', ...p('settings.manage'), loadComponent: () => import('./features/admin/branding-page').then(m => m.BrandingPage) },
       { path: 'admin/payment-gateways', ...p('payments.manage'), loadComponent: () => import('./features/admin/payment-gateways-page').then(m => m.PaymentGatewaysPage) },

@@ -11,6 +11,7 @@ import { CatalogApi } from '../../data/catalog.api';
 import { LearningApi } from '../../data/learning.api';
 import { UI } from '../../shared/ui';
 import { ContentApi } from '../../data/content.api';
+import { LtiApi } from '../../data/lti.api';
 import { AssessmentListComponent } from './assessment-list.component';
 import { AnnouncementsPanelComponent } from '../engagement/announcements-panel.component';
 import { Subject, debounceTime } from 'rxjs';
@@ -33,6 +34,9 @@ export class CourseEditorPage {
   private api = inject(ApiService);
   private router = inject(Router);
   private content = inject(ContentApi);
+  private lti = inject(LtiApi);
+  protected readonly ltiTools = signal<{ id: number; name: string }[]>([]);
+  protected loadLtiTools() { this.lti.toolChoices().subscribe(t => this.ltiTools.set(t)); }
 
   readonly id = input<string>();
   protected readonly isNew = computed(() => !this.id());
@@ -173,6 +177,7 @@ export class CourseEditorPage {
       ? { title: lesson.title, type: lesson.type, content: lesson.content, preview: lesson.preview, durationSeconds: lesson.durationSeconds }
       : this.emptyLesson();
     this.lessonModal.set({ sectionId, lesson });
+    if (this.lessonForm.type === 'LTI') this.loadLtiTools();
   }
 
   protected saveLesson() {

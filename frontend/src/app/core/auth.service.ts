@@ -125,6 +125,13 @@ export class AuthService {
     this.me.set(null);
   }
 
+  /** Signs in with tokens handed over by an LMS launch (LTI 1.3). */
+  adopt(accessToken: string, refreshToken: string): Observable<Me> {
+    storage.set(ACCESS, accessToken);
+    storage.set(REFRESH, refreshToken);
+    return this.loadMe();
+  }
+
   private store(t: AuthResponse) {
     storage.set(ACCESS, t.accessToken);
     storage.set(REFRESH, t.refreshToken);

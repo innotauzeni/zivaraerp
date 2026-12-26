@@ -30,6 +30,8 @@ public class ScormRegistration {
     private String status;
     private BigDecimal scoreRaw;
     private boolean completed;
+    @Column(name = "registration_id", length = 36)
+    private String registrationId;
     @Column(nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
 }

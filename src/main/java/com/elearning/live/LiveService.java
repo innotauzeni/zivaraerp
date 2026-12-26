@@ -160,6 +160,7 @@ public class LiveService {
         Integer has = jdbc.queryForObject("SELECT COUNT(*) FROM live_tickets WHERE session_id = ? AND user_id = ?", Integer.class, id, me.getId());
         if (has != null && has > 0) return get(id, email);
         String ref = "LIVE-" + id + "-" + me.getId();
+        if (!ledger.settings().enabled()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Paid live classes need coins, which are switched off here");
         ledger.debit(me.getId(), price, "TICKET", ref, "Live class: " + s.get("title"));
         ledger.paySeller(((Number) s.get("host_id")).longValue(), price, "EARN_TICKET", ref, "Ticket sold: " + s.get("title"));
         jdbc.update("INSERT INTO live_tickets (session_id, user_id, coins) VALUES (?, ?, ?)", id, me.getId(), price);

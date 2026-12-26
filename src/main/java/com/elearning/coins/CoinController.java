@@ -163,6 +163,13 @@ public class CoinController {
         return coins.adjust(String.valueOf(body.get("email")), ((Number) body.getOrDefault("coins", 0)).longValue(), (String) body.get("note"));
     }
 
+    @GetMapping("/admin/coins/sales")
+    @PreAuthorize("hasAuthority('coins.manage')")
+    public RevenueService.CoinSales coinSales(@org.springframework.web.bind.annotation.RequestParam(required = false) String status,
+                                              @org.springframework.web.bind.annotation.RequestParam(defaultValue = "200") int limit) {
+        return revenue.coinSales(status, limit);
+    }
+
     @GetMapping("/admin/revenue")
     @PreAuthorize("hasAuthority('coins.manage')")
     public RevenueService.Summary revenue() { return revenue.summary(orders.currency()); }

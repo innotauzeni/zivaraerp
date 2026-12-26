@@ -31,6 +31,8 @@ public class ScormPackage {
     private String baseKey;
     private int fileCount;
     private long sizeBytes;
+    /** xAPI / cmi5: the activity (or AU) id the package reports against. */
+    private String activityId;
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 }

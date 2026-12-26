@@ -6,11 +6,13 @@ import { ToastService } from '../../core/toast.service';
 import { CLASS_GROUPS, CLASS_LEVELS } from '../../data/planning.api';
 import { MyTutoring, TutorPackage, TutorRequest, TutorsApi } from '../../data/tutors.api';
 import { UI } from '../../shared/ui';
+import { JobBoardComponent } from './job-board.component';
+import { ActivatedRoute } from '@angular/router';
 
 /** My tutoring: advertise extra lessons, buy acceptance credits with coins, and accept students (their phone appears once accepted). */
 @Component({
   selector: 'app-tutor-dashboard-page',
-  imports: [FormsModule, DatePipe, RouterLink, ...UI],
+  imports: [FormsModule, DatePipe, RouterLink, JobBoardComponent, ...UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -26,12 +28,16 @@ import { UI } from '../../shared/ui';
         </div>
 
         <div class="tabs" style="margin:16px 0 12px">
-          <button class="tab" [class.active]="tab() === 'requests'" (click)="tab.set('requests')">Requests @if (d.newRequests) { <span class="dotn">{{ d.newRequests }}</span> }</button>
+          <button class="tab" [class.active]="tab() === 'board'" (click)="tab.set('board')"><app-icon name="hand-coins" [size]="15" /> Requests board</button>
+          <button class="tab" [class.active]="tab() === 'requests'" (click)="tab.set('requests')">Sent to me @if (d.newRequests) { <span class="dotn">{{ d.newRequests }}</span> }</button>
           <button class="tab" [class.active]="tab() === 'profile'" (click)="tab.set('profile')">My listing</button>
           <button class="tab" [class.active]="tab() === 'credits'" (click)="tab.set('credits')">Buy credits</button>
         </div>
 
         @switch (tab()) {
+          @case ('board') {
+            @if (!d.profile) { <app-empty icon="briefcase" title="Create your listing first" text="Then you can make offers on learners' requests." /> } @else { <app-job-board /> }
+          }
           @case ('requests') {
             @if (!d.profile) { <app-empty icon="briefcase" title="Create your listing first" text="Tell students what you teach, then requests will come in." /> }
             @else if (!d.requests.length) { <app-empty icon="inbox" title="No requests yet" text="Share your listing; requests from students and parents appear here." /> }
@@ -111,7 +117,7 @@ export class TutorDashboardPage {
   protected readonly levels = CLASS_LEVELS;
   protected readonly groups = CLASS_GROUPS;
   protected readonly data = signal<MyTutoring | null>(null);
-  protected readonly tab = signal<'requests' | 'profile' | 'credits'>('requests');
+  protected readonly tab = signal<'board' | 'requests' | 'profile' | 'credits'>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'board' ? 'board' : 'requests');
   protected p = { headline: '', subjects: '', mode: 'BOTH', location: '', rateText: '', experienceYears: null as number | null, qualifications: '', bio: '', classes: [] as string[], active: true };
 
   constructor() { this.load(); }

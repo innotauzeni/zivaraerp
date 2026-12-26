@@ -3,6 +3,7 @@ package com.elearning.coins;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -84,6 +85,8 @@ public class RevenueService {
                 coins("CASHOUT_FEE", false, rate), coins("CASHOUT_FEE", true, rate)));
         streams.add(new Stream("tutoring", "Tutor packages", "Coins tutors spend to accept students for extra lessons",
                 coins("TUTOR_PACKAGE", false, rate), coins("TUTOR_PACKAGE", true, rate)));
+        streams.add(new Stream("tutor-commission", "Tutoring commission", "Coins tutors pay when a student accepts their offer on a name-your-price request",
+                coins("TUTOR_COMMISSION", false, rate), coins("TUTOR_COMMISSION", true, rate)));
         streams.add(new Stream("organisations", "Organisation purchases", "Seats and catalogue subscriptions bought by companies and schools (your share is in the course commission)",
                 money("SELECT COALESCE(SUM(total), 0) FROM orders WHERE kind IN ('SEATS', 'SUBSCRIPTION') AND status = 'PAID'"),
                 money("SELECT COALESCE(SUM(total), 0) FROM orders WHERE kind IN ('SEATS', 'SUBSCRIPTION') AND status = 'PAID' AND paid_at >= NOW() - INTERVAL 30 DAY")));
@@ -113,6 +116,30 @@ public class RevenueService {
         Map<String, Object> pend = jdbc.queryForMap("SELECT COUNT(*) n, COALESCE(SUM(amount), 0) amt FROM coin_cashouts WHERE status = 'PENDING'");
         return new Summary(currency, streams, total, last30, months, inWallets == null ? 0 : inWallets, toMoney(inWallets == null ? 0 : inWallets, rate),
                 ((Number) pend.get("n")).longValue(), (BigDecimal) pend.get("amt"), platform);
+    }
+
+    public record CoinSale(String reference, String buyer, String email, String pack, Integer coins, BigDecimal total, String currency, String method,
+                           String payCurrency, BigDecimal payAmount, String status, LocalDateTime createdAt, LocalDateTime paidAt) {
+    }
+
+    public record CoinSales(List<CoinSale> sales, long paidCount, BigDecimal paidTotal, long coinsSold, BigDecimal last30, long pendingCount) {
+    }
+
+    /** Every coin pack bought on the site, newest first, with totals. */
+    public CoinSales coinSales(String status, int limit) {
+        StringBuilder sql = new StringBuilder("SELECT o.reference, u.full_name, u.email, p.name, o.coins, o.total, o.currency, o.method, o.pay_currency, o.pay_amount, "
+                + "o.status, o.created_at, o.paid_at FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN coin_packs p ON p.id = o.coin_pack_id WHERE o.kind = 'COINS'");
+        List<Object> args = new ArrayList<>();
+        if (status != null && !status.isBlank()) { sql.append(" AND o.status = ?"); args.add(status.trim().toUpperCase()); }
+        sql.append(" ORDER BY o.id DESC LIMIT ").append(Math.min(Math.max(limit, 1), 1000));
+        List<CoinSale> rows = jdbc.query(sql.toString(), (rs, i) -> new CoinSale(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                (Integer) rs.getObject(5, Integer.class), rs.getBigDecimal(6), rs.getString(7), rs.getString(8), rs.getString(9), rs.getBigDecimal(10), rs.getString(11),
+                rs.getTimestamp(12).toLocalDateTime(), rs.getTimestamp(13) == null ? null : rs.getTimestamp(13).toLocalDateTime()), args.toArray());
+        Map<String, Object> t = jdbc.queryForMap("SELECT COUNT(*) n, COALESCE(SUM(total), 0) amt, COALESCE(SUM(coins), 0) c, "
+                + "COALESCE(SUM(CASE WHEN paid_at >= NOW() - INTERVAL 30 DAY THEN total ELSE 0 END), 0) l30 FROM orders WHERE kind = 'COINS' AND status = 'PAID'");
+        Long pending = jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE kind = 'COINS' AND status = 'PENDING'", Long.class);
+        return new CoinSales(rows, ((Number) t.get("n")).longValue(), (BigDecimal) t.get("amt"), ((Number) t.get("c")).longValue(), (BigDecimal) t.get("l30"),
+                pending == null ? 0 : pending);
     }
 
     // ------------------------------------------------------------------ school plans and invoices (platform only)

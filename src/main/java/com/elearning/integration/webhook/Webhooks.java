@@ -34,6 +34,12 @@ public class Webhooks {
 
     public void publish(WebhookEvent event, Object documentId, Long companyId, Object document) {
         try {
+            // always: in-process listeners (xAPI records, LMS grade return) get every learning event
+            events.publishEvent(new DomainEvent(event, documentId, document));
+        } catch (RuntimeException e) {
+            log.warn("Could not publish domain event {}: {}", event, e.getMessage());
+        }
+        try {
             if (!listeners.isListened(event, companyId)) return;
             events.publishEvent(new IntegrationEvent(event, companyId, envelope(event, documentId, companyId, document)));
         } catch (RuntimeException e) {

@@ -2,7 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { ApiService } from '../core/api.service';
 import { Order, PaymentMethod } from '../core/models';
 
-export interface CoinSettings { enabled: boolean; coinsPerUnit: number; spendFeePercent: number; cashoutFeePercent: number; minCashoutCoins: number; featureCoinsPerDay: number; }
+export interface CoinSettings { enabled: boolean; coinsPerUnit: number; spendFeePercent: number; cashoutFeePercent: number; minCashoutCoins: number; featureCoinsPerDay: number;
+  jobCommissionPercent: number; jobCommissionMinCoins: number; }
+export interface CoinSale { reference: string; buyer: string; email: string; pack: string | null; coins: number | null; total: number; currency: string; method: string;
+  payCurrency: string | null; payAmount: number | null; status: string; createdAt: string; paidAt: string | null; }
+export interface CoinSales { sales: CoinSale[]; paidCount: number; paidTotal: number; coinsSold: number; last30: number; pendingCount: number; }
 export interface CoinPack { id: number; name: string; coins: number; bonusCoins: number; price: number; active: boolean; sortOrder: number; }
 export interface CoinTx { id: number; amount: number; kind: string; reference: string | null; note: string | null; createdAt: string; }
 export interface Cashout { id: number; userId: number; userName: string; userEmail: string; coins: number; feeCoins: number; amount: number; method: string; account: string;
@@ -46,6 +50,7 @@ export class CoinsApi {
   reject(id: number, note: string) { return this.api.post<Cashout>(`/admin/coins/cashouts/${id}/reject`, { note }); }
   adjust(email: string, coins: number, note: string) { return this.api.post<{ balance: number }>('/admin/coins/adjust', { email, coins, note }); }
   revenue() { return this.api.get<Revenue>('/admin/revenue'); }
+  coinSales(status = '') { return this.api.get<CoinSales>('/admin/coins/sales', status ? { status } : undefined); }
   plans() { return this.api.get<Plan[]>('/platform/plans'); }
   savePlan(p: Partial<Plan>) { return p.id ? this.api.put<Plan>(`/platform/plans/${p.id}`, p) : this.api.post<Plan>('/platform/plans', p); }
   schoolBilling(id: number) { return this.api.get<{ planId: number | null; billingEmail: string | null }>(`/platform/schools/${id}/billing`); }

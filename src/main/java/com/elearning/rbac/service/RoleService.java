@@ -44,7 +44,9 @@ public class RoleService {
 
     @Transactional(readOnly = true)
     public List<PermissionResponse> permissions() {
-        return permissionRepository.findAllByOrderByModuleAscNameAsc().stream().map(PermissionResponse::from).toList();
+        boolean owner = com.elearning.owner.OwnerGuard.isOwner();
+        return permissionRepository.findAllByOrderByModuleAscNameAsc().stream()
+                .filter(p -> owner || !com.elearning.tenant.TenantUrls.ownerOnly(p.getName())).map(PermissionResponse::from).toList();
     }
 
     @Transactional
@@ -103,12 +105,14 @@ public class RoleService {
         }
         if (RoleNames.ADMIN.equals(role.getName())) {
             // prevents locking everyone out of role management
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ADMIN always has every permission");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The ADMIN role's permissions are fixed");
         }
         List<Permission> permissions = permissionRepository.findAllById(permissionIds);
         if (permissions.size() != permissionIds.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown permission id");
         }
+        if (permissions.stream().anyMatch(x -> com.elearning.tenant.TenantUrls.ownerOnly(x.getName())))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Owner-only permissions can only be held by the SYSTEM_OWNER role");
         role.setPermissions(new HashSet<>(permissions));
         return RoleDetailResponse.from(role);
     }
@@ -116,7 +120,10 @@ public class RoleService {
     @Transactional
     public RoleDetailResponse setMenus(Long id, Set<Long> menuIds) {
         Role role = find(id);
+        if (RoleNames.SYSTEM_OWNER.equals(role.getName())) com.elearning.owner.OwnerGuard.requireOwner("Only a system owner can change the owner's menus");
         List<SystemModule> menus = systemModuleRepository.findAllById(menuIds);
+        if (!RoleNames.SYSTEM_OWNER.equals(role.getName()) && menus.stream().anyMatch(m -> com.elearning.tenant.TenantUrls.ownerOnly(m.getAccessName())))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Owner-only menus can only be given to the SYSTEM_OWNER role");
         if (menus.size() != menuIds.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown menu id");
         }

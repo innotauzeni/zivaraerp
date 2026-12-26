@@ -49,7 +49,7 @@ public class MenuService {
         Map<Long, SystemModule> visible = new HashMap<>();
         for (Role role : user.getRoles()) {
             for (SystemModule m : role.getMenus()) {
-                if (m.isActive() && m.getSectionModule().isStatus() && allowed(m.getAccessName(), permissions)) {
+                if (m.isActive() && m.getSectionModule().isStatus() && allowed(m.getAccessName(), permissions) && com.elearning.tenant.TenantUrls.menuVisible(m.getSlugname())) {
                     visible.put(m.getId(), m);
                 }
             }

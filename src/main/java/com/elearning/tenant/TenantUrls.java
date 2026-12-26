@@ -49,9 +49,22 @@ public final class TenantUrls {
         }
     }
 
-    /** Platform-only permissions are hidden inside schools, even from school administrators. */
+    /** Permissions only the system owner holds: platform revenue, coins, schools and sign-in-as. Administrators never get them. */
+    public static final java.util.Set<String> OWNER_ONLY = java.util.Set.of(PLATFORM_PERMISSION, "system.owner", "users.impersonate", "coins.manage");
+
+    /** Menus for features that exist on the main site only (the coin economy and the tutor marketplace). */
+    public static final java.util.Set<String> PLATFORM_ONLY_MENUS = java.util.Set.of("wallet", "tutors", "tutor", "admin/revenue", "admin/schools");
+
+    public static boolean ownerOnly(String permission) {
+        return permission != null && OWNER_ONLY.contains(permission);
+    }
+
+    /** Owner-only permissions are hidden inside schools, even from school administrators. */
     public static boolean visible(String permission) {
-        boolean platformOnly = PLATFORM_PERMISSION.equals(permission) || "system.owner".equals(permission) || "users.impersonate".equals(permission);
-        return !platformOnly || TenantContext.isDefault();
+        return !ownerOnly(permission) || TenantContext.isDefault();
+    }
+
+    public static boolean menuVisible(String slugname) {
+        return slugname == null || !PLATFORM_ONLY_MENUS.contains(slugname) || TenantContext.isDefault();
     }
 }

@@ -276,7 +276,11 @@ public class CurriculumService {
     private void applyLesson(Lesson lesson, LessonRequest r) {
         lesson.setTitle(r.title().trim());
         lesson.setType(r.type());
-        if (r.type() == LessonType.EMBED) {
+        if (r.type() == LessonType.LTI) {
+            String id = r.content() == null ? "" : r.content().trim();
+            if (!id.matches("^\\d+$")) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Choose the LTI tool for this lesson");
+            lesson.setContent(id);
+        } else if (r.type() == LessonType.EMBED) {
             String url = r.content() == null ? "" : r.content().trim();
             if (!url.matches("^https://[^\\s<>\"]+$")) {
                 throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
