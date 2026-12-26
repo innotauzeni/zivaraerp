@@ -330,7 +330,7 @@
                 <td>{{ x.score !== null ? (x.score | number: '1.0-0') + '%' : '—' }}</td>
                 <td>{{ x.bestScore !== null ? (x.bestScore | number: '1.0-0') + '%' : '—' }}</td>
                 <td>{{ x.attempts || '—' }}</td>
-                <td class="small">{{ x.lastActivity ? (x.lastActivity | date: 'd MMM y, HH:mm') : '—' }}</td>
+                <td class="small" style="white-space:nowrap">{{ x.lastActivity ? (x.lastActivity | date: 'd MMM, HH:mm') : '—' }}</td>
               </tr>
             } @empty { <tr><td colspan="6" class="muted">No learners enrolled yet.</td></tr> }
           </tbody>

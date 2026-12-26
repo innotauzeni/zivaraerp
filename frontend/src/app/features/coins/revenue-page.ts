@@ -30,7 +30,7 @@ type Tab = 'overview' | 'sales' | 'payments' | 'cashouts' | 'coins' | 'schools';
       @switch (tab()) {
         @case ('overview') {
           @if (rev(); as r) {
-            <div class="grid-4">
+            <div class="grid grid-4">
               <app-stat-card label="Income (all time)" [value]="r.currency + ' ' + (r.total | number: '1.2-2')" icon="trending-up" />
               <app-stat-card label="Last 30 days" [value]="r.currency + ' ' + (r.last30 | number: '1.2-2')" icon="calendar" />
               <app-stat-card label="Coins in wallets" [value]="(r.coinsInWallets | number) ?? '0'" icon="coins" [hint]="'owed ≈ ' + r.currency + ' ' + (r.walletLiability | number: '1.2-2')" />
@@ -114,7 +114,7 @@ type Tab = 'overview' | 'sales' | 'payments' | 'cashouts' | 'coins' | 'schools';
         }
         @case ('sales') {
           @if (sales(); as cs) {
-            <div class="grid-4" style="margin-bottom:14px">
+            <div class="grid grid-4" style="margin-bottom:14px">
               <app-stat-card label="Coin packs sold" [value]="cs.paidCount" icon="receipt" />
               <app-stat-card label="Money received" [value]="(rev()?.currency ?? '') + ' ' + (cs.paidTotal | number: '1.2-2')" icon="banknote" />
               <app-stat-card label="Last 30 days" [value]="(rev()?.currency ?? '') + ' ' + (cs.last30 | number: '1.2-2')" icon="trending-up" />
@@ -142,7 +142,7 @@ type Tab = 'overview' | 'sales' | 'payments' | 'cashouts' | 'coins' | 'schools';
           @if (settings(); as s) {
             <section class="card stack">
               <h3 style="margin:0">Coin rules</h3>
-              <div class="grid-3">
+              <div class="grid grid-3">
                 <div class="field"><label>Coins per {{ rev()?.currency }} 1</label><input class="input" type="number" min="1" [(ngModel)]="s.coinsPerUnit" /></div>
                 <div class="field"><label>Your fee on coin spending (%)</label><input class="input" type="number" min="0" max="90" [(ngModel)]="s.spendFeePercent" /></div>
                 <div class="field"><label>Cash-out fee (%)</label><input class="input" type="number" min="0" max="90" [(ngModel)]="s.cashoutFeePercent" /></div>

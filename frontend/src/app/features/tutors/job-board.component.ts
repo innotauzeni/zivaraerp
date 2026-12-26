@@ -81,7 +81,7 @@ import { UI } from '../../shared/ui';
   `,
   styles: [`
     .how { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
-    .filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; } .filters .input { max-width: 240px; }
+    .filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; } .filters .input, .filters .select { max-width: 240px; }
     .cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: start; }
     .stack { display: grid; gap: 10px; }
     h3 { margin: 0; font-size: 1.02rem; }

@@ -204,18 +204,18 @@ const TEMPLATES: { name: string; hint: string; build: () => Slide[] }[] = [
     </app-modal>
   `,
   styles: [`
-    .builder { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
-    .side { display: grid; gap: 12px; padding: 12px; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+    .builder { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px !important; min-width: 0; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow-y: auto; overflow-x: hidden; }
     .settings { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .slides { display: grid; gap: 4px; }
-    .srow { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+    .slides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .srow { min-width: 0; display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
     .srow:hover { background: var(--surface-2, #f4f4f8); } .srow.on { border-color: var(--primary); background: var(--primary-soft); }
     .srow.bad .sname { color: var(--warning, #b45309); }
     .n { font-size: .75rem; font-weight: 700; color: var(--text-muted); min-width: 18px; text-align: center; }
     .sname { flex: 1; min-width: 0; font-size: .9rem; } .warn { color: var(--warning, #b45309); }
-    .add { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
-    .types { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .tbtn { display: flex; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font: inherit; font-size: .82rem; cursor: pointer; color: inherit; text-align: left; }
+    .add { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .tbtn { display: flex; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font: inherit; font-size: .82rem; cursor: pointer; color: inherit; text-align: left; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tbtn:hover { border-color: var(--primary); }
     .editor, .start { display: grid; gap: 12px; }
     .ehead { display: flex; gap: 4px; align-items: center; } .spacer { flex: 1; }

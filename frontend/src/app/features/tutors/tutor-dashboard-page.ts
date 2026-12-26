@@ -20,7 +20,7 @@ import { ActivatedRoute } from '@angular/router';
         @if (data()?.profile) { <a class="btn btn-outline" [routerLink]="['/tutors']" [queryParams]="{ subject: data()!.profile!.subjects[0] }"><app-icon name="eye" [size]="16" /> See my listing</a> }
       </app-page-header>
       @if (data(); as d) {
-        <div class="grid-4 stats">
+        <div class="grid grid-4 stats">
           <app-stat-card label="Acceptance credits" [value]="d.credits" icon="ticket-percent" [hint]="'1 credit = 1 student'" />
           <app-stat-card label="New requests" [value]="d.newRequests" icon="inbox" />
           <app-stat-card label="Students accepted" [value]="d.profile?.acceptedTotal ?? 0" icon="users" />

@@ -29,7 +29,9 @@ public class PublicUrls {
             String host = header(request, "X-Forwarded-Host", header(request, "Host", request.getServerName() + ":" + request.getServerPort()));
             String original = request.getHeader("X-Original-URL");
             boolean viaIis = original != null && original.startsWith("/api");
-            base = proto + "://" + host + (viaIis ? "/api" : "");
+            String prefix = header(request, "X-Forwarded-Prefix", viaIis ? "/api" : "").replaceAll("/+$", "");
+            if (!prefix.isEmpty() && !prefix.matches("^/[A-Za-z0-9/_-]{0,60}$")) prefix = "";
+            base = proto + "://" + host + prefix;
         }
         return TenantContext.isDefault() ? base : base + "/t/" + TenantContext.code();
     }
