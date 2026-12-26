@@ -66,7 +66,7 @@ export interface Course {
 
 export interface CourseRequest { title: string; description: string; price: number; level: CourseLevel; categoryId: number | null; educationLevel?: string | null; classLevel?: string | null; }
 
-export type LessonType = 'VIDEO' | 'ARTICLE' | 'QUIZ' | 'SCORM' | 'EMBED' | 'LTI';
+export type LessonType = 'VIDEO' | 'ARTICLE' | 'QUIZ' | 'SCORM' | 'EMBED' | 'LTI' | 'INTERACTIVE';
 export interface Lesson {
   id: number; sectionId: number; title: string; type: LessonType; preview: boolean;
   durationSeconds: number; sortOrder: number; hasVideo: boolean; unlocked: boolean;

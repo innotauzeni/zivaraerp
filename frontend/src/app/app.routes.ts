@@ -74,6 +74,7 @@ export const routes: Routes = [
       // instructor
       { path: 'instructor/courses', ...p('courses.view_own'), loadComponent: () => import('./features/instructor/my-courses-page').then(m => m.MyCoursesPage) },
       { path: 'instructor/courses/new', ...p('courses.create'), loadComponent: () => import('./features/instructor/course-editor-page').then(m => m.CourseEditorPage) },
+      { path: 'instructor/interactive/:lessonId', ...p('courses.edit', 'courses.manage_all'), loadComponent: () => import('./features/instructor/interactive-builder-page').then(m => m.InteractiveBuilderPage) },
       { path: 'instructor/courses/:id', ...p('courses.edit', 'courses.manage_all'), loadComponent: () => import('./features/instructor/course-editor-page').then(m => m.CourseEditorPage) },
       { path: 'instructor/coupons', ...p('coupons.manage_own'), loadComponent: () => import('./features/commerce/coupons-page').then(m => m.CouponsPage) },
       { path: 'instructor/earnings', ...p('earnings.view_own'), loadComponent: () => import('./features/instructor/earnings-page').then(m => m.EarningsPage) },

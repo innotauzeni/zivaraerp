@@ -5,12 +5,13 @@ import { ContentApi } from '../data/content.api';
 import { IconComponent } from './icon.component';
 import { ScormPlayerComponent } from './scorm-player.component';
 import { LtiPlayerComponent } from './lti-player.component';
+import { InteractivePlayerComponent } from './interactive-player.component';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 /** Plays a video lesson (resuming at the saved position) or shows an article; used by the player and previews. */
 @Component({
   selector: 'app-lesson-viewer',
-  imports: [IconComponent, RouterLink, ScormPlayerComponent, LtiPlayerComponent],
+  imports: [IconComponent, RouterLink, ScormPlayerComponent, LtiPlayerComponent, InteractivePlayerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (lesson().type === 'VIDEO') {
@@ -34,6 +35,8 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
       </div>
     } @else if (lesson().type === 'SCORM') {
       @if (lesson().unlocked !== false) { <app-scorm-player [lessonId]="lesson().id" (completed)="ended.emit()" /> }
+    } @else if (lesson().type === 'INTERACTIVE') {
+      @if (lesson().unlocked !== false) { <app-interactive-player [lessonId]="lesson().id" [lessonTitle]="lesson().title" (completedChange)="ended.emit()" /> }
     } @else if (lesson().type === 'LTI') {
       @if (lesson().unlocked !== false) { <app-lti-player [lessonId]="lesson().id" /> }
     } @else if (lesson().type === 'EMBED') {

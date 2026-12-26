@@ -258,6 +258,15 @@ public class XapiService {
         }
     }
 
+    /** Records a scored activity result (e.g. an interactive activity) as an xAPI statement, after the transaction commits. */
+    public void recordResult(Long userId, String email, String name, Long courseId, Long lessonId, String title, double scaled, boolean passed) {
+        ObjectNode st = statement(userId, email, name, passed ? "http://adlnet.gov/expapi/verbs/passed" : "http://adlnet.gov/expapi/verbs/failed", passed ? "passed" : "failed",
+                settings.get().publicUrl() + "/courses/" + courseId + "/lessons/" + lessonId, title, "http://adlnet.gov/expapi/activities/lesson", scaled, passed, true, courseId, lessonId);
+        com.elearning.common.util.TransactionUtils.afterCommit(() -> executor.execute(() -> {
+            try { record(st); } catch (RuntimeException ex) { log.debug("xAPI record failed: {}", ex.getMessage()); }
+        }));
+    }
+
     private ObjectNode statementFor(DomainEvent e) {
         String base = settings.get().publicUrl();
         return switch (e.event()) {

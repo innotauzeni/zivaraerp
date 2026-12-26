@@ -12,6 +12,10 @@ import { LearningApi } from '../../data/learning.api';
 import { UI } from '../../shared/ui';
 import { ContentApi } from '../../data/content.api';
 import { LtiApi } from '../../data/lti.api';
+import { InteractiveApi, LessonReport } from '../../data/interactive.api';
+import { EmbedInfo, toEmbedUrl } from '../../shared/embed-url';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { AssessmentListComponent } from './assessment-list.component';
 import { AnnouncementsPanelComponent } from '../engagement/announcements-panel.component';
 import { Subject, debounceTime } from 'rxjs';
@@ -22,7 +26,7 @@ type Tab = 'details' | 'curriculum' | 'assessments' | 'students' | 'announcement
 /** Create (no id) or edit a course: details + thumbnail, curriculum builder, students. */
 @Component({
   selector: 'app-course-editor-page',
-  imports: [FormsModule, RouterLink, AssessmentListComponent, AnnouncementsPanelComponent, ...UI],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, AssessmentListComponent, AnnouncementsPanelComponent, ...UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './course-editor-page.html',
   styleUrl: './course-editor-page.scss',
@@ -35,6 +39,68 @@ export class CourseEditorPage {
   private router = inject(Router);
   private content = inject(ContentApi);
   private lti = inject(LtiApi);
+  private interactive = inject(InteractiveApi);
+  private sanitizer = inject(DomSanitizer);
+  protected readonly kinds: { type: LessonRequest['type']; label: string; icon: string; hint: string; tag?: string }[] = [
+    { type: 'VIDEO', label: 'Video', icon: 'video', hint: 'Upload or record a video' },
+    { type: 'ARTICLE', label: 'Article', icon: 'file-text', hint: 'Notes, readings, links' },
+    { type: 'INTERACTIVE', label: 'Interactive activity', icon: 'sparkles', hint: 'Build slides and self-marking questions here', tag: 'New' },
+    { type: 'QUIZ', label: 'Quiz', icon: 'clipboard-check', hint: 'Graded questions from your question bank' },
+    { type: 'SCORM', label: 'SCORM / xAPI package', icon: 'package', hint: 'Upload a .zip from Articulate, iSpring, Captivate…' },
+    { type: 'EMBED', label: 'Embed a link', icon: 'globe', hint: 'YouTube, Google Slides, Canva, PhET, GeoGebra…' },
+    { type: 'LTI', label: 'LTI tool', icon: 'puzzle', hint: 'Turnitin, H5P.com and other connected tools' },
+  ];
+  protected readonly pendingPackage = signal<File | null>(null);
+  protected readonly embed = signal<EmbedInfo | null>(null);
+  protected readonly embedSafe = computed<SafeResourceUrl | null>(() => { const e = this.embed(); return e ? this.sanitizer.bypassSecurityTrustResourceUrl(e.url) : null; });
+  protected readonly report = signal<LessonReport | null>(null);
+  protected readonly reportOpen = signal(false);
+
+  protected chooseKind(t: LessonRequest['type']) {
+    this.lessonForm.type = t;
+    if (t === 'LTI') this.loadLtiTools();
+    if (t === 'EMBED') this.embedChanged(this.lessonForm.content ?? '');
+  }
+
+  protected embedChanged(v: string) {
+    const e = toEmbedUrl(v ?? '');
+    this.embed.set(e && /^https:\/\//.test(e.url) ? e : null);
+  }
+
+  protected pickPackage(e: Event) {
+    const input = e.target as HTMLInputElement;
+    this.setPackage(input.files?.[0] ?? null);
+    input.value = '';
+  }
+
+  protected dropPackage(e: DragEvent) {
+    e.preventDefault();
+    this.setPackage(e.dataTransfer?.files?.[0] ?? null);
+  }
+
+  private setPackage(f: File | null) {
+    if (f && !/\.zip$/i.test(f.name)) { this.toast.error('Choose the .zip file your authoring tool exported'); return; }
+    this.pendingPackage.set(f);
+    if (f && !this.lessonForm.title.trim()) this.lessonForm.title = f.name.replace(/\.zip$/i, '').replace(/[_-]+/g, ' ').trim();
+  }
+
+  protected openReport(l: Lesson) {
+    this.report.set(null);
+    this.reportOpen.set(true);
+    this.interactive.report(l.id).subscribe({ next: r => this.report.set(r), error: () => this.reportOpen.set(false) });
+  }
+
+  protected exportReport(r: LessonReport) {
+    const esc = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const rows = [['Learner', 'Email', 'Status', 'Score %', 'Best %', 'Attempts', 'Last activity'],
+      ...r.learners.map(x => [x.name, x.email, x.status, x.score ?? '', x.bestScore ?? '', x.attempts, x.lastActivity ?? ''])];
+    const blob = new Blob([rows.map(row => row.map(esc).join(',')).join('\r\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (r.title.replace(/[^\w\- ]+/g, '').trim() || 'results') + ' - results.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
   protected readonly ltiTools = signal<{ id: number; name: string }[]>([]);
   protected loadLtiTools() { this.lti.toolChoices().subscribe(t => this.ltiTools.set(t)); }
 
@@ -177,11 +243,21 @@ export class CourseEditorPage {
       ? { title: lesson.title, type: lesson.type, content: lesson.content, preview: lesson.preview, durationSeconds: lesson.durationSeconds }
       : this.emptyLesson();
     this.lessonModal.set({ sectionId, lesson });
+    this.pendingPackage.set(null);
+    this.embed.set(null);
     if (this.lessonForm.type === 'LTI') this.loadLtiTools();
+    if (this.lessonForm.type === 'EMBED') this.embedChanged(this.lessonForm.content ?? '');
   }
 
   protected saveLesson() {
     const m = this.lessonModal()!;
+    if (this.lessonForm.type === 'EMBED') {
+      const e = toEmbedUrl(this.lessonForm.content ?? '');
+      if (!e) { this.toast.error('Paste an https:// link to show in the lesson'); return; }
+      this.lessonForm.content = e.url;
+    }
+    if (this.lessonForm.type === 'SCORM' && !m.lesson && !this.pendingPackage()) { this.toast.error('Choose the package .zip to upload'); return; }
+    const pkg = this.lessonForm.type === 'SCORM' ? this.pendingPackage() : null;
     const body = { ...this.lessonForm, durationSeconds: this.lessonForm.durationSeconds ? Number(this.lessonForm.durationSeconds) : null };
     const req = m.lesson ? this.catalog.updateLesson(m.lesson.id, body) : this.catalog.addLesson(m.sectionId, body);
     req.subscribe(lesson => {
@@ -195,6 +271,15 @@ export class CourseEditorPage {
         }).subscribe(a => {
           this.toast.success('Quiz created — add its questions');
           this.router.navigate(['/instructor/assessments', a.id]);
+        });
+      } else if (!m.lesson && lesson.type === 'INTERACTIVE') {
+        this.router.navigate(['/instructor/interactive', lesson.id]);
+      } else if (pkg) {
+        this.uploading.set(lesson.id);
+        this.toast.info('Uploading and unpacking the package…');
+        this.api.upload<{ version: string; title: string | null; fileCount: number }>(`/lessons/${lesson.id}/scorm`, pkg).subscribe({
+          next: p => { this.uploading.set(null); this.pendingPackage.set(null); this.toast.success(`${this.standard(p.version)} package ready${p.title ? ': ' + p.title : ''} (${p.fileCount} files)`); this.loadCurriculum(); },
+          error: () => { this.uploading.set(null); this.loadCurriculum(); },
         });
       } else {
         this.toast.success('Lesson saved');
@@ -221,13 +306,15 @@ export class CourseEditorPage {
     input.value = '';
   }
 
+  protected standard(v: string) { return v === 'xapi' ? 'xAPI (Tin Can)' : v === 'cmi5' ? 'cmi5' : v.startsWith('2004') ? 'SCORM 2004' : 'SCORM ' + v; }
+
   protected uploadScorm(l: Lesson, e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
     this.uploading.set(l.id);
     this.api.upload<{ version: string; title: string | null; fileCount: number }>(`/lessons/${l.id}/scorm`, file).subscribe({
-      next: p => { this.uploading.set(null); this.toast.success(`SCORM ${p.version} package added${p.title ? ': ' + p.title : ''} (${p.fileCount} files)`); this.loadCurriculum(); },
+      next: p => { this.uploading.set(null); this.toast.success(`${this.standard(p.version)} package ready${p.title ? ': ' + p.title : ''} (${p.fileCount} files)`); this.loadCurriculum(); },
       error: () => this.uploading.set(null),
     });
     input.value = '';

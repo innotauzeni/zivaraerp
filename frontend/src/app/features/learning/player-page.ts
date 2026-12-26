@@ -35,7 +35,7 @@ import { QaPanelComponent } from '../engagement/qa-panel.component';
                 <h2 class="truncate">{{ l.title }}</h2>
               </div>
               <button class="btn btn-outline btn-icon" (click)="go(-1)" [disabled]="!prev()" aria-label="Previous lesson"><app-icon name="chevron-left" /></button>
-              @if (cur.enrolled && l.type !== 'QUIZ') {
+              @if (cur.enrolled && l.type !== 'QUIZ' && l.type !== 'INTERACTIVE') {
                 <button class="btn" [class.btn-success]="l.completed" [class.btn-primary]="!l.completed" (click)="complete(l, !l.completed)">
                   <app-icon [name]="l.completed ? 'circle-check' : 'check'" [size]="16" /> {{ l.completed ? 'Completed' : 'Mark complete' }}
                 </button>

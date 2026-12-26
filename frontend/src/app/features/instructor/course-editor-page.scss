@@ -20,3 +20,28 @@ label.btn.disabled { opacity: .6; pointer-events: none; }
 .chip-file { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: .8rem; }
 .chip-file button { border: 0; background: none; color: var(--text-faint); cursor: pointer; font-size: 1rem; line-height: 1; }
 .students-head { padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px; }
+
+// ---------- lesson kind picker, package drop zone, embed preview, results
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.kind {
+  display: grid; gap: 2px; align-content: start; text-align: left; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: inherit; font: inherit; cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--primary); }
+  &.on { border-color: var(--primary); background: var(--primary-soft); }
+  &:disabled { opacity: .45; cursor: not-allowed; }
+  app-icon { color: var(--primary); }
+  strong { display: flex; gap: 6px; align-items: center; font-size: .92rem; }
+}
+.drop {
+  display: grid; justify-items: center; gap: 4px; padding: 22px; border: 2px dashed var(--border); border-radius: 12px; text-align: center; cursor: pointer;
+  color: var(--text-muted);
+  &:hover, &.has { border-color: var(--primary); color: inherit; }
+  &.has { background: var(--primary-soft); }
+}
+.note { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); }
+.embed-preview { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--border); border-radius: 10px; background: #fff; margin-top: 6px; }
+.ok-text { color: var(--success, #16a34a); display: inline-flex; gap: 4px; align-items: center; }
+.rstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  div { display: grid; padding: 12px; border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+  strong { font-size: 1.4rem; }
+}
